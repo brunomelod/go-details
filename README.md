@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Go Details (Next.js)
 
-## Getting Started
+Réplica em **Next.js** da landing [go-details.com](https://go-details.com), com imagens do CDN Webflow, quizzes de agendamento, tema claro/escuro e inbox demo para atendimento.
 
-First, run the development server:
+## Deploy na Vercel
+
+1. Importe o repositório [github.com/brunomelod/go-details](https://github.com/brunomelod/go-details).
+2. **Framework Preset:** Next.js (detectado automaticamente).
+3. **Build Command:** `npm run build` (padrão).
+4. **Output:** padrão do Next.js App Router.
+5. **Variáveis de ambiente** (opcional, em *Project → Settings → Environment Variables*):
+
+| Variável | Obrigatória | Descrição |
+|----------|-------------|-----------|
+| `NEXT_PUBLIC_GHL_CHAT` | Não | `true` para widget GoHighLevel; omita ou `false` para chat próprio → fila `/dashboard`. |
+| `NEXT_PUBLIC_GHL_WIDGET_ID` | Só com GHL | ID do widget (ver `.env.example`). |
+
+Não commite `.env.local`. Use `.env.example` como referência.
+
+## Demo admin (local ou preview)
+
+- [/login](/login) — usuário `Admin`, senha `123` (`sessionStorage`)
+- [/dashboard](/dashboard) — inbox demo (chat, formulário, quizzes)
+
+## Quizzes
+
+- `/quiz-intro` — escolha do serviço
+- `/quiz-auto-detailing`, `/quiz-property-cleaning`, `/quiz-commercial-cleaning`, `/quiz-bundles`
+
+## Desenvolvimento
 
 ```bash
+npm install
+cp .env.example .env.local   # opcional
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run build
+npm start
+```
