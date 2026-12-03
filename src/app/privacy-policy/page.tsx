@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Footer } from "@/components/layout/Footer";
-import { Header } from "@/components/layout/Header";
+import { LegalPage, type LegalSection } from "@/components/legal/LegalPage";
 import { siteInfo } from "@/data/site-info";
 
 export const metadata: Metadata = {
@@ -13,15 +12,13 @@ export const metadata: Metadata = {
 
 const LAST_UPDATED = "December 3, 2026";
 
-type Section = { title: string; body: (string | string[])[] };
-
 /*
  * Written for Go Details' actual practices (online quotes, Jobber for
  * scheduling and payments, SMS updates). The SMS section follows the
  * wording carriers expect for A2P 10DLC registration.
  * Not legal advice: the owner should review it before publishing.
  */
-const sections: Section[] = [
+const sections: LegalSection[] = [
   {
     title: "Who we are",
     body: [
@@ -120,49 +117,15 @@ const sections: Section[] = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <>
-      <Header />
-      <main className="mx-auto w-full max-w-3xl px-4 py-16 md:px-6">
-        <h1 className="font-heading text-4xl font-semibold">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-muted">Last updated: {LAST_UPDATED}</p>
-
-        {sections.map((section) => (
-          <section key={section.title} className="mt-10">
-            <h2 className="text-2xl font-semibold">{section.title}</h2>
-            {section.body.map((part, i) =>
-              Array.isArray(part) ? (
-                <ul key={i} className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-muted">
-                  {part.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p key={i} className="mt-4 leading-relaxed text-muted">
-                  {part}
-                </p>
-              ),
-            )}
-          </section>
-        ))}
-
-        <section className="mt-10">
-          <h2 className="text-2xl font-semibold">Contact us</h2>
-          <address className="mt-4 space-y-1 not-italic leading-relaxed text-muted">
-            <p>Go Details</p>
-            <p>{siteInfo.address}</p>
-            <p>
-              Phone: <a href={siteInfo.phoneHref} className="text-accent">{siteInfo.phone}</a>
-            </p>
-            <p>
-              Email: <a href={`mailto:${siteInfo.email}`} className="text-accent">{siteInfo.email}</a>
-            </p>
-          </address>
-          <p className="mt-6 text-sm text-muted">
-            See also our <Link href="/terms-of-service" className="text-accent">Terms of Service</Link>.
-          </p>
-        </section>
-      </main>
-      <Footer />
-    </>
+    <LegalPage
+      title="Privacy Policy"
+      lastUpdated={LAST_UPDATED}
+      sections={sections}
+      footnote={
+        <>
+          See also our <Link href="/terms-of-service" className="text-accent">Terms of Service</Link>.
+        </>
+      }
+    />
   );
 }

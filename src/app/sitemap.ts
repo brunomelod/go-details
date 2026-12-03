@@ -5,6 +5,7 @@ import { siteInfo } from "@/data/site-info";
 // Pages with their own route (not generated from site-pages.json).
 const ownRoutePages = [
   "privacy-policy",
+  "terms-of-service",
   "quiz-intro",
   "quiz-property-cleaning",
   "quiz-commercial-cleaning",

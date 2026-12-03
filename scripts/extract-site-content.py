@@ -18,8 +18,8 @@ PAGES = [
     "move-in-move-out-cleaning", "commercial-cleaning", "auto-detailing",
     "shine-pristine", "express-detail", "prime-wash", "incredible-interior",
     "add-on-services", "about-us", "our-results", "careers", "faqs",
-    # privacy-policy has its own hand-written page (src/app/privacy-policy).
-    "gift-card", "terms-of-service",
+    # privacy-policy and terms-of-service have hand-written pages in src/app.
+    "gift-card",
     "thankyou-auto-detailing", "thankyou-property-cleaning", "thankyou-bundle",
 ]
 
