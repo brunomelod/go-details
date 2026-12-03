@@ -1,15 +1,13 @@
 "use client";
 
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import { applyTheme, getStoredTheme, type ThemeMode } from "@/lib/theme";
+  THEME_UPDATED_EVENT,
+  applyTheme,
+  getStoredTheme,
+  type ThemeMode,
+} from "@/lib/theme";
+import { useBrowserSnapshot, useHydrated } from "@/lib/use-browser-store";
 
 type ThemeContextValue = {
   theme: ThemeMode;
@@ -20,27 +18,14 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>("dark");
-  const [ready, setReady] = useState(false);
+  // The stored theme is the source of truth; ThemeInitScript applies it before paint.
+  const theme = useBrowserSnapshot<ThemeMode>(getStoredTheme, "dark", [THEME_UPDATED_EVENT]);
+  const ready = useHydrated();
 
-  useEffect(() => {
-    const stored = getStoredTheme();
-    setThemeState(stored);
-    applyTheme(stored);
-    setReady(true);
-  }, []);
-
-  const setTheme = useCallback((mode: ThemeMode) => {
-    setThemeState(mode);
-    applyTheme(mode);
-  }, []);
+  const setTheme = useCallback((mode: ThemeMode) => applyTheme(mode), []);
 
   const toggleTheme = useCallback(() => {
-    setThemeState((prev) => {
-      const next = prev === "dark" ? "light" : "dark";
-      applyTheme(next);
-      return next;
-    });
+    applyTheme(getStoredTheme() === "dark" ? "light" : "dark");
   }, []);
 
   const value = useMemo(

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 type CtaBannerProps = {
   image: string;
@@ -16,12 +17,12 @@ export function CtaBanner({ image, title, description }: CtaBannerProps) {
           <div className="relative flex min-h-[280px] flex-col justify-center p-8 md:p-12">
             <h2 className="max-w-lg text-3xl font-semibold text-white">{title}</h2>
             <p className="mt-2 max-w-md text-zinc-200">{description}</p>
-            <a
+            <Link
               href="/quiz-intro"
               className="mt-6 inline-flex w-fit rounded-full bg-white px-6 py-3 text-sm font-semibold uppercase text-black"
             >
               Get your quote
-            </a>
+            </Link>
           </div>
         </div>
       </div>

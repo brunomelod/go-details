@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import {
+  INBOX_STORAGE_KEY,
   INBOX_UPDATED_EVENT,
   addAgentReply,
   loadConversations,
@@ -13,7 +15,10 @@ import {
   setConversationStatus,
   sourceLabel,
 } from "@/lib/inbox-store";
-import type { Conversation, ConversationStatus } from "@/types/inbox";
+import { useBrowserSnapshot, useHydrated } from "@/lib/use-browser-store";
+import type { ConversationStatus } from "@/types/inbox";
+
+const readInbox = () => localStorage.getItem(INBOX_STORAGE_KEY);
 
 type Filter = "all" | ConversationStatus;
 
@@ -44,37 +49,33 @@ function statusBadge(status: ConversationStatus) {
 
 export function AgentInbox() {
   const { logout } = useAuth();
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const router = useRouter();
+  const [pickedId, setPickedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [reply, setReply] = useState("");
-  const [ready, setReady] = useState(false);
+  const ready = useHydrated();
 
-  const refresh = useCallback(() => {
+  // Put demo conversations in an empty inbox (writes storage, fires the update event).
+  useEffect(() => {
     seedInboxIfEmpty();
-    const list = loadConversations().sort(
-      (a, b) => b.updatedAt.localeCompare(a.updatedAt),
-    );
-    setConversations(list);
-    setSelectedId((prev) => {
-      if (prev && list.some((c) => c.id === prev)) return prev;
-      return list[0]?.id ?? null;
-    });
   }, []);
 
-  useEffect(() => {
-    refresh();
-    setReady(true);
-    const onUpdate = () => refresh();
-    window.addEventListener(INBOX_UPDATED_EVENT, onUpdate);
-    window.addEventListener("storage", onUpdate);
-    const interval = window.setInterval(refresh, 3000);
-    return () => {
-      window.removeEventListener(INBOX_UPDATED_EVENT, onUpdate);
-      window.removeEventListener("storage", onUpdate);
-      window.clearInterval(interval);
-    };
-  }, [refresh]);
+  // Re-read the inbox when it changes (new chat/quiz, another tab) or every 3s.
+  const inboxRaw = useBrowserSnapshot(readInbox, null, [INBOX_UPDATED_EVENT], 3000);
+  const conversations = useMemo(
+    () =>
+      inboxRaw === null
+        ? []
+        : loadConversations().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    // inboxRaw is the change signal; conversations are parsed from storage.
+    [inboxRaw],
+  );
+
+  // Keep the picked conversation while it exists, otherwise show the newest one.
+  const selectedId =
+    pickedId && conversations.some((c) => c.id === pickedId)
+      ? pickedId
+      : (conversations[0]?.id ?? null);
 
   const filtered = useMemo(() => {
     if (filter === "all") return conversations;
@@ -91,10 +92,8 @@ export function AgentInbox() {
 
   function sendReply() {
     if (!selected) return;
-    if (addAgentReply(selected.id, reply)) {
-      setReply("");
-      refresh();
-    }
+    // Saving fires INBOX_UPDATED_EVENT, which refreshes the list.
+    if (addAgentReply(selected.id, reply)) setReply("");
   }
 
   if (!ready) {
@@ -135,7 +134,7 @@ export function AgentInbox() {
               type="button"
               onClick={() => {
                 logout();
-                window.location.href = "/login";
+                router.push("/login");
               }}
               className="rounded-full border border-border px-4 py-2 text-sm text-muted hover:border-accent"
             >
@@ -180,7 +179,7 @@ export function AgentInbox() {
                 <li key={c.id}>
                   <button
                     type="button"
-                    onClick={() => setSelectedId(c.id)}
+                    onClick={() => setPickedId(c.id)}
                     className={`mb-1 w-full rounded-lg border p-3 text-left transition ${
                       selectedId === c.id
                         ? "border-accent/50 bg-accent/10"
@@ -233,7 +232,6 @@ export function AgentInbox() {
                       type="button"
                       onClick={() => {
                         setConversationStatus(selected.id, "open");
-                        refresh();
                       }}
                       className="rounded-full border border-border px-3 py-1 text-xs text-muted hover:border-blue-400"
                     >
@@ -245,7 +243,6 @@ export function AgentInbox() {
                       type="button"
                       onClick={() => {
                         setConversationStatus(selected.id, "resolved");
-                        refresh();
                       }}
                       className="rounded-full border border-border px-3 py-1 text-xs text-muted hover:border-emerald-400"
                     >
