@@ -1,7 +1,7 @@
 import { QuizIntro } from "@/components/quiz/QuizIntro";
 
 export const metadata = {
-  title: "Find Your Perfect Service | Go Details",
+  title: "Find Your Perfect Service",
   description:
     "Choose auto detailing, home cleaning, commercial cleaning, or bundled services.",
 };

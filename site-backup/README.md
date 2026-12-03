@@ -44,3 +44,4 @@ Para achar uma imagem de uma página específica, procure a página em `manifest
 - **Páginas sem description:** calendar-*, quiz-bundles, track, templates.
 - **Nenhuma página por cidade** foi criada, só o template.
 - Nome estranho em uma página: `booked-bundle` com o title "Indoctrination Bundle".
+- **A Privacy Policy é o texto padrão do WordPress** (fala de comentários, Gravatar e login de usuários, que o site não tem). Precisa ser reescrita para o negócio real, inclusive sobre SMS.

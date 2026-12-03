@@ -1,7 +1,7 @@
 import { BundlesQuiz } from "@/components/quiz/BundlesQuiz";
 
 export const metadata = {
-  title: "Bundle Quiz | Go Details",
+  title: "Bundle Quiz",
   description: "Combine auto detailing and home cleaning in one quote.",
 };
 

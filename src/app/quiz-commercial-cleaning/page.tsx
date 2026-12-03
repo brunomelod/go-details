@@ -1,7 +1,7 @@
 import { CommercialCleaningQuiz } from "@/components/quiz/CommercialCleaningQuiz";
 
 export const metadata = {
-  title: "Commercial Cleaning Quiz | Go Details",
+  title: "Commercial Cleaning Quiz",
   description: "Get a quote for office and commercial cleaning.",
 };
 
