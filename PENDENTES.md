@@ -3,7 +3,6 @@
 Atualizado em 03/12/2026. Itens marcados com ⚠️ importam antes de apontar o domínio para a Vercel.
 
 ## Antes / durante o deploy
-- ⚠️ **PR #3 ainda não está mesclado** (Privacy Policy, Terms of Service, correções de lint). A `main` está em `183e10a`; deploy de produção a partir da `main` sai **sem** essas páginas novas — o /privacy-policy e o /terms-of-service ficariam com o texto antigo do WordPress. Mesclar o PR #3 antes do deploy de produção.
 - ⚠️ **/dashboard e /login são demo**: login fixo `Admin` / `123` (`src/lib/auth-demo.ts`) e as conversas ficam só no `localStorage` de cada navegador. Não protegem nada nem guardam histórico real. Esconder ou proteger antes de divulgar, até ter backend (MongoDB Atlas) e login de verdade.
 - ⚠️ **Domínio**: go-details.com ainda aponta para o Webflow. Trocar o DNS para a Vercel só depois de conferir o preview; os redirects 308 (blog, templates, calendar-*, booked-*) já estão em `next.config.ts`.
 - Conferir na Vercel: domínio, `metadataBase` = https://go-details.com, variáveis do `.env.example` (`NEXT_PUBLIC_GHL_CHAT` só se quiser o widget do GHL de volta).
