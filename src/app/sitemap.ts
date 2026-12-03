@@ -2,7 +2,10 @@ import type { MetadataRoute } from "next";
 import { getSitePageSlugs, noIndexSlugs } from "@/content/pages";
 import { siteInfo } from "@/data/site-info";
 
-const quizPages = [
+// Pages with their own route (not generated from site-pages.json).
+const ownRoutePages = [
+  "privacy-policy",
+  "terms-of-service",
   "quiz-intro",
   "quiz-property-cleaning",
   "quiz-commercial-cleaning",
@@ -28,7 +31,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: highPriority.has(slug) ? 0.9 : 0.7,
     })),
-    ...quizPages.map((slug) => ({
+    ...ownRoutePages.map((slug) => ({
       url: `${siteInfo.url}/${slug}`,
       changeFrequency: "monthly" as const,
       priority: 0.6,

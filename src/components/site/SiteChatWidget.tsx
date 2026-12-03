@@ -1,12 +1,15 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import {
+  INBOX_STORAGE_KEY,
   INBOX_UPDATED_EVENT,
   getVisitorChatConversation,
   sendVisitorChatMessage,
 } from "@/lib/inbox-store";
-import type { Conversation } from "@/types/inbox";
+import { useBrowserSnapshot, useHydrated } from "@/lib/use-browser-store";
+
+const readInbox = () => localStorage.getItem(INBOX_STORAGE_KEY);
 
 function formatTime(iso: string) {
   try {
@@ -23,32 +26,22 @@ export function SiteChatWidget() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [draft, setDraft] = useState("");
-  const [conversation, setConversation] = useState<Conversation | null>(null);
-
-  const refresh = useCallback(() => {
-    setConversation(getVisitorChatConversation());
-  }, []);
-
-  useEffect(() => {
-    refresh();
-    const onUpdate = () => refresh();
-    window.addEventListener(INBOX_UPDATED_EVENT, onUpdate);
-    window.addEventListener("storage", onUpdate);
-    const interval = window.setInterval(refresh, 2000);
-    return () => {
-      window.removeEventListener(INBOX_UPDATED_EVENT, onUpdate);
-      window.removeEventListener("storage", onUpdate);
-      window.clearInterval(interval);
-    };
-  }, [refresh]);
+  // Re-read the visitor's conversation whenever the stored inbox changes
+  // (new message, agent reply from the dashboard, another tab) or every 2s.
+  const inboxRaw = useBrowserSnapshot(readInbox, null, [INBOX_UPDATED_EVENT], 2000);
+  const hydrated = useHydrated();
+  const conversation = useMemo(
+    () => (hydrated ? getVisitorChatConversation() : null),
+    // inboxRaw is the change signal; the conversation is read from storage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hydrated, inboxRaw],
+  );
 
   function onSend(e: FormEvent) {
     e.preventDefault();
     const sent = sendVisitorChatMessage(draft, name);
-    if (sent) {
-      setDraft("");
-      setConversation(sent);
-    }
+    // Saving the message fires INBOX_UPDATED_EVENT, which refreshes `conversation`.
+    if (sent) setDraft("");
   }
 
   return (

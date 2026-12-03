@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { GoogleLogo } from "@/components/icons/GoogleLogo";
 import { StarIcon } from "@/components/icons/StarIcon";
 import { siteImages } from "@/data/site-images";
@@ -80,18 +81,18 @@ export function Hero() {
           id="book"
           className="flex flex-col justify-end gap-3 md:items-stretch md:pb-4"
         >
-          <a
+          <Link
             href="/quiz-property-cleaning"
             className="rounded-full bg-white px-6 py-3 text-center text-sm font-semibold uppercase text-black hover:bg-zinc-100"
           >
             Book home cleaning
-          </a>
-          <a
+          </Link>
+          <Link
             href="/quiz-auto-detailing"
             className="rounded-full border border-[#f7c602] px-6 py-3 text-center text-sm font-semibold uppercase text-[#f7c602] hover:bg-[#f7c602]/10"
           >
             Book auto detailing
-          </a>
+          </Link>
         </div>
       </div>
     </section>

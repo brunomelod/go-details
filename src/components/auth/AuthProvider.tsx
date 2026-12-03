@@ -1,20 +1,15 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 import {
   clearDemoAuthenticated,
   isDemoAuthenticated,
   setDemoAuthenticated,
   validateDemoCredentials,
 } from "@/lib/auth-demo";
+import { useBrowserSnapshot, useHydrated } from "@/lib/use-browser-store";
+
+const AUTH_UPDATED_EVENT = "go-details-auth-updated";
 
 type AuthContextValue = {
   ready: boolean;
@@ -26,24 +21,19 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  useEffect(() => {
-    setIsAuthenticated(isDemoAuthenticated());
-    setReady(true);
-  }, []);
+  const isAuthenticated = useBrowserSnapshot(isDemoAuthenticated, false, [AUTH_UPDATED_EVENT]);
+  const ready = useHydrated();
 
   const login = useCallback((username: string, password: string) => {
     if (!validateDemoCredentials(username, password)) return false;
     setDemoAuthenticated();
-    setIsAuthenticated(true);
+    window.dispatchEvent(new Event(AUTH_UPDATED_EVENT));
     return true;
   }, []);
 
   const logout = useCallback(() => {
     clearDemoAuthenticated();
-    setIsAuthenticated(false);
+    window.dispatchEvent(new Event(AUTH_UPDATED_EVENT));
   }, []);
 
   const value = useMemo(
