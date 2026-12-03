@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { siteImages } from "@/data/site-images";
-import { normalizeWebflowCdnUrl } from "@/lib/cdn-url";
 
 const TABS = [
   {
@@ -131,7 +130,7 @@ export function WhyGoDetailsSection() {
 
           <div className="relative min-h-[320px] overflow-hidden rounded-2xl lg:min-h-[480px]">
             <Image
-              src={normalizeWebflowCdnUrl(siteImages.whyTeamMember)}
+              src={siteImages.whyTeamMember}
               alt="A Go Details team member"
               fill
               unoptimized
