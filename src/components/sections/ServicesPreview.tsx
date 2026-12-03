@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { siteImages } from "@/data/site-images";
-import { normalizeWebflowCdnUrl } from "@/lib/cdn-url";
 
 export function ServicesPreview() {
   return (
@@ -20,7 +19,7 @@ export function ServicesPreview() {
             >
               <div className="relative h-48">
                 <Image
-                  src={normalizeWebflowCdnUrl(service.image)}
+                  src={service.image}
                   alt=""
                   fill
                   unoptimized

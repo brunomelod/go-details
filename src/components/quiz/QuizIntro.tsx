@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { QuizShell } from "@/components/quiz/QuizShell";
 import { siteImages } from "@/data/site-images";
-import { normalizeWebflowCdnUrl } from "@/lib/cdn-url";
 
 const options = [
   {
@@ -60,7 +59,7 @@ export function QuizIntro() {
           >
             <div className="relative h-44">
               <Image
-                src={normalizeWebflowCdnUrl(item.image)}
+                src={item.image}
                 alt=""
                 fill
                 unoptimized

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <style type="text/css">
+      html, body, #mapDiv {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="mapDiv"></div>
+      
+    <script nonce="aAyowPjrZHg3nj5gCU5ahQ">
+      function onEmbedLoad() {
+        initEmbed([null,null,null,null,null,[[[2,"spotlit",null,null,null,null,null,[null,null,null,null,null,null,null,null,null,null,11,null,[null,null,null,null,null,null,null,null,null,null,null,null,null,1]]]],null,null,[[null,null,null,null,null,null,null,null,null,null,null,null,null,[[["9758937340433321931","5051403483217273644"],"/g/11szvk131m",null,[405389672,3244658548],null,null,null,null,null,null,null,null,null,null,"gcid:house_cleaning_service"],0,0,null,null,0,null,0,0]]]],null,["en","ph"],[null,null,null,"/maps/api/js/ApplicationService.GetEntityDetails","/maps/embed/upgrade204",null,"/maps/embed/record204"],null,null,null,null,null,null,null,null,"K9ARa6H5HvrP5OUPgsCnsQo",null,null,null,[[[3730.927274909629,-105.0308748,40.5389672],[0,0,0],null,13.10000038146973],null,1,[["0x876eb5ce59d2cfcb:0x461a30b45a56232c","Go Details – Premium Detailing \u0026 Cleaning Services, 3513 Fieldstone Dr, Fort Collins, CO 80525, United States",[40.53896719999999,-105.0308748],"5051403483217273644"],"Go Details – Premium Detailing \u0026 Cleaning Services",["3513 Fieldstone Dr","Fort Collins, CO 80525","United States"],5,"164 reviews",null,null,"+1 970-637-5446",null,null,null,["/url?q=https://www.go-details.com/\u0026opi=79508299\u0026sa=U\u0026ved=2ahUKEwjhuq_1iLiYAxX6J7kGHQLgKaYQ61goEHoECAEQFA\u0026usg=AOvVaw0G3qTJ6rfQrD15C-dLhSkX","go-details.com",null,"2ahUKEwjhuq_1iLiYAxX6J7kGHQLgKaYQ61goEHoECAEQFA"],"House cleaning service","3513 Fieldstone Dr, Fort Collins, CO 80525, United States",null,null,null,null,null,null,null,null,null,null,null,null,null,"ChIJy8_SWc61bocRLCNWWrQwGkY",null,null,"2ahUKEwjhuq_1iLiYAxX6J7kGHQLgKaYQ8BcoAHoECAEQAQ",null,null,["tel:+19706375446"],null,null,null,1,["2ahUKEwjhuq_1iLiYAxX6J7kGHQLgKaYQqtMBKAp6BAgBEAw",["85GPGXQ9+HM"],["GXQ9+HM Fort Collins, Colorado, USA"],3],[[["Thursday",4,[2026,12,3],[["8 AM–5 PM",[[8],[17]]]],0,1],["Friday",5,[2026,12,4],[["8 AM–5 PM",[[8],[17]]]],0,1],["Saturday",6,[2026,12,5],[["Closed"]],0,2],["Sunday",7,[2026,12,6],[["Closed"]],0,2],["Monday",1,[2026,12,7],[["8 AM–5 PM",[[8],[17]]]],0,1],["Tuesday",2,[2026,12,8],[["8 AM–5 PM",[[8],[17]]]],0,1],["Wednesday",3,[2026,12,9],[["8 AM–5 PM",[[8],[17]]]],0,1]],[["Thursday",4,[2026,12,3],[["8 AM–5 PM",[[8],[17]]]],0,1],0,1,null,["Open · Closes 5 PM",[[0,4,[null,[4281040703,4285388172]]]]],["Open · Closes 5 PM",[[0,4,[null,[4281040703,4285388172]]]]],null,[16],["Open",[[0,4,[null,[4281040703,4285388172]]]]]],4,null,null,null,1]]],null,null,null,0,null,null,null,null,null,null,[1]]);
+      }
+      function onApiLoad() {
+        var embed = document.createElement('script');
+        embed.src = "https://maps.gstatic.com/maps-api-v3/embed/js/67/3d/init_embed.js";
+        document.body.appendChild(embed);
+      }
+    </script>
+    <link rel="preload" href="https://maps.gstatic.com/maps-api-v3/embed/js/67/3d/init_embed.js" nonce="aAyowPjrZHg3nj5gCU5ahQ" as="script" />
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCmL18misQw9KdwqGaw3zHkitj8vG6QF2Y&amp;paint_origin=&amp;libraries=geometry,search&amp;v=weekly&amp;loading=async&amp;language=en&amp;region=ph&amp;experimentation=allowed&amp;callback=onApiLoad" nonce="aAyowPjrZHg3nj5gCU5ahQ" async defer></script>
+  </body>
+</html>
