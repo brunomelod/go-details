@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Inter_Tight } from "next/font/google";
+import { Inter, Inter_Tight, Instrument_Serif } from "next/font/google";
 import { Providers } from "@/app/providers";
 import { PublicChatLoader } from "@/components/integrations/PublicChatLoader";
 import { SiteVisitorBridge } from "@/components/site/SiteVisitorBridge";
@@ -19,6 +19,14 @@ const interTight = Inter_Tight({
   subsets: ["latin"],
 });
 
+// Editorial serif used for accent words on the landing page.
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://go-details.com"),
   title: {
@@ -34,7 +42,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${interTight.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${interTight.variable} ${instrumentSerif.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col bg-page text-foreground">
         <ThemeInitScript />
         <Providers>

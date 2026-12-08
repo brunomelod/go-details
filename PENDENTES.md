@@ -1,34 +1,58 @@
 # Pendências — Go Details
 
-Atualizado em 03/12/2026. Itens marcados com ⚠️ importam antes de apontar o domínio para a Vercel.
+Atualizado em 08/12/2026. Itens marcados com ⚠️ importam antes de apontar o domínio para a Vercel.
 Plano de automação (bot, Jobber, painel): [docs/PLANO-AUTOMACAO.md](docs/PLANO-AUTOMACAO.md).
 
 Site publicado em https://go-details.vercel.app (deploy automático a cada push na `main`).
 
+> ⏰ **Prazo: 17/12/2026.** A agência só mantém o site no Webflow até essa data (depois: US$ 300/mês com eles ou plano Webflow próprio). Até lá o domínio precisa apontar para a Vercel **e** os pedidos do site precisam chegar ao Leonardo.
+
+## Redesign da landing (branch `landing-redesign`, 08/12/2026)
+Pedido do Leonardo: home nova, profissional e focada em conversão. A `main` segue intacta.
+- **Identidade nova** (v2, depois que a v1 ficou parecida demais com nextdegree.com.br): fundo "ink" `#05081a`, azul da logo `#1c4fd8`, amarelo `#f7c602` só como destaque, papel `#f3f0e8`; títulos em Inter Tight com palavras-chave em serifa itálica (Instrument Serif); grão e grade sutis nas seções escuras.
+- **Hero:** "limpe você mesmo" (`HeroWipe.tsx`, canvas 2D): a foto aparece suja e o visitante arrasta o dedo/mouse para limpar; ao passar de ~45% aparece "Spotless". Três cenas no seletor "Clean the": Car (Alfa preta empoeirada), Floor (sala com pegadas de lama e café derramado) e Stove (fogão visto de cima com gordura queimada). Selo do Google mantido. Versões rejeitadas: esfera WebGL (v2), pilha de fotos (v3) e card de agendamento (v4). No mobile a sujeira do piso fica mais atrás do texto; avaliar com o Leonardo qual cena abrir por padrão.
+- **Galeria** "Proof is in the finish" (`ResultsGallery.tsx`): 8 fotos no mosaico + "View all 17 photos"; clique abre visualizador em tela cheia com setas, teclado (← → Esc), arrastar no celular e miniaturas. Fotos em `public/images/gallery/` (tiradas do backup do site antigo) e lista em `src/data/gallery.ts`. Legendas de modelo de carro foram deduzidas das fotos: confirmar com o Leonardo.
+- **Seções:** hero, manifesto com fotos inline, serviços em painéis que expandem (`ServicesShowcase.tsx`), como funciona, resultados, avaliações em carrossel infinito, FAQ, CTA azul, rodapé com marca vazada.
+- **Formulário** (`BookingFlow.tsx`): tela cheia em etapas, painel lateral com foto do serviço + resumo ao vivo + total estimado. Home/Commercial: nome → e-mail → telefone (+ consentimento de SMS) → CEP → horário. Auto: veículo → pacote (preço por veículo) → extras → contato → ano/marca/modelo → CEP → horário → revisão. Bundle: veículo → pacote → contato → CEP → horário.
+- **Mockado:** horários (`getAvailableSlots` em `src/lib/booking.ts`, no lugar da agenda do Google) e envio (`submitBooking`, só grava no inbox demo do `localStorage`). Ligar à agenda real (Google Calendar ou Jobber) e à rota de API (Jobber + Resend).
+- Falta: páginas internas (serviços, about, quizzes antigos) ainda no visual antigo; decidir se viram parte da landing, se são redesenhadas ou redirecionam. Componentes antigos da home (`Hero`, `StatsBar` etc.) ficaram sem uso. Balão do chat demo (amarelo) ainda aparece por cima da landing.
+- Bundle sem preço de limpeza no formulário (só o detailing); definir com o Leonardo.
+- Validar textos com o Leonardo ("Every detail, handled.", "Booked in two minutes", estatísticas 160+/4K+ vindas do site antigo, "5.0" no Google).
+- Rodar Lighthouse (desempenho/imagens grandes) antes de publicar.
+
 ## Antes / durante o deploy
 - ⚠️ **Nenhum lead chega ao Leonardo.** Chat do site, formulário de contato da home, os 4 quizzes (que mostram "Your request was sent to our team") e os cliques em "Book" gravam tudo só no `localStorage` do navegador do próprio visitante (`src/lib/inbox-store.ts`, `quiz-submit.ts`, `SiteContactForm`, `SiteVisitorBridge`). O cliente acha que pediu, e ninguém recebe. Resolver antes de apontar o domínio: etapa 1 do plano (site → Jobber automático + aviso por e-mail via Resend).
 - ⚠️ **/dashboard e /login são demo**: login fixo `Admin` / `123` (`src/lib/auth-demo.ts`) e as conversas ficam só no `localStorage` de cada navegador. Não protegem nada nem guardam histórico real. Vira o painel de conversas real na etapa 2 do plano (MongoDB, login de verdade, PWA, notificações).
-- ⚠️ **Domínio**: go-details.com ainda aponta para o Webflow. Trocar o DNS para a Vercel só depois de conferir o preview; os redirects 308 (blog, templates, calendar-*, booked-*) já estão em `next.config.ts`.
+- ⚠️ **Domínio** (registrado na **Namecheap**, conta do Leonardo): hoje `@` → A `198.202.211.1` e `www` → CNAME `cdn.webflow.com` (Webflow). Na virada, trocar **só esses dois** pelos valores que a Vercel mostrar em Settings → Domains. **Não mexer em MX/TXT** (e-mail `office@go-details.com` e verificações do Google). Os redirects 308 (blog, templates, calendar-*, booked-*) já estão em `next.config.ts`.
 - Conferir na Vercel: domínio, `metadataBase` = https://go-details.com, variáveis do `.env.example` (`NEXT_PUBLIC_GHL_CHAT` só se quiser o widget do GHL de volta).
 
 ## Do Leonardo
-- Acesso ao **Jobber** (autorizar API), dados da empresa (nome legal, **EIN**) para o A2P, acesso ao **DNS**.
+- Acesso ao **Jobber** (autorizar API), dados da empresa (nome legal, **EIN**) para o A2P, acesso à **Namecheap** (DNS).
+- **Número do GHL** `+1 (970) 670-9757` ("Leo's number", SMS/MMS/voz): clientes usam esse número? Ele **não aparece no site** (o site usa 970-637-5446). Se for usado, **portar para o Telnyx/Plivo antes de cancelar o GHL** (vira o número do bot de SMS); senão, deixar cancelar.
+- **Google Business Profile**: a agência não gerencia. Confirmar que o Leonardo é dono/administrador (avaliações, link do site).
+- **Remover o acesso da agência** (`clients@sheragency.com`) do GA4, GTM e Search Console depois da virada; o Leonardo já é o dono.
+- Export do **Jobber** (clientes, serviços, faturas) para saber quem de fato comprou.
 - Regras para o bot: descontos de recorrência, cancelamento/depósito, o que sempre passa por ele.
 - Ler Privacy Policy e Terms of Service (não é parecer jurídico).
 - Confirmar nos Terms: prazo de **24 h** para reclamar/relatar dano, cláusula de **12 meses** sem contratar a equipe por fora, foro em **Larimer County**.
 - Informar política real de cancelamento, taxa de lockout e depósito (hoje o texto remete ao orçamento/confirmação).
 
 ## Funcionalidades que faltam
-- **Google Analytics / GTM**: nada instalado no site novo (o antigo usava GTM-M5XL4L5T). A tag de verificação do Search Console foi mantida.
+- **Google Analytics / GTM**: instalar no site novo o GTM do Leonardo (`GTM-M5XL4L5T`, conta Google dele, com GA4). A tag de verificação do Search Console foi mantida. Depois da virada, reenviar o sitemap no Search Console.
 - **Automação de atendimento** (ver plano): site → Jobber, painel real, bot no chat, bot no SMS, follow-ups.
 - **Registro A2P 10DLC** do SMS: pode começar já, demora de dias a semanas.
+- **Antes de cancelar o GHL**: conferir se os ~240 clientes da base estão no Jobber; responder o pedido de limpeza mensal sem resposta no chat (ver [docs/ANALISE-GHL.md](docs/ANALISE-GHL.md)).
+- **Exports de formulários do Webflow** (CSV): a agência vai mandar antes de 17/12 → guardar em `data/imports/` junto com os do GHL. São os quizzes (eram formulários nativos do Webflow, com checkbox **"Text Message Consent"**) e o gift card — podem comprovar o **opt-in de SMS** de cada cliente, que o export do GHL não traz.
+- **Workflows do GHL** (5 ativos: alertas de agendamento, notas do contato, candidatos de *careers*, quiz, 1 sem nome): pedir à agência o conteúdo (gatilhos e textos) para replicar no bot; candidatos de *careers* hoje vão por e-mail.
+- **Importar o export do GHL no banco** quando ele existir (etapa 2): arquivos em `data/imports/ghl-2026-12-05/` (fora do Git, repo é público). Mapeamento em [docs/IMPORTACAO-GHL.md](docs/IMPORTACAO-GHL.md). Fazer backup desses CSVs fora deste Mac.
+- **Campanha de reativação** da base antiga (e-mail; SMS só com consentimento).
 - **Reestruturação dos quizzes** pedida pelo Leonardo (foco em recorrência).
-- **Vídeos do Vimeo** do site antigo (1039040998, 274860274) não foram migrados.
 - **Gift card**: hoje o botão abre e-mail; não há compra online.
 - **Acessibilidade**: o Equally AI ($45/mês) não foi substituído — revisar contraste/teclado/alt manualmente.
 - Fonte Halyard (Typekit) do site antigo foi trocada por Inter / Inter Tight.
 
 ## Limpeza
+- Vídeos do Vimeo do site antigo: **não precisam migrar** — só apareciam nos posts de blog de template e nas páginas `booked-*` (que agora redirecionam).
 - Branches antigas no GitHub (`self-host-images-and-site-backup`, `migrate-site-pages`) não foram apagadas.
 - Um 404 apareceu uma vez no console do dev e não se repetiu; origem não identificada.
 - Conversa de teste "Teste Claude" no `localStorage` do navegador de dev (só local).
