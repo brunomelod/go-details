@@ -53,7 +53,7 @@ Obs.: os SMS do bot **não** aparecem no app de Mensagens do celular dele, porqu
 ## Etapas
 
 1. **Site → Jobber automático.** Quizzes e formulário criam cliente + pedido no Jobber (e e-mail de confirmação/aviso via Resend). Resolve o lead perdido de hoje. *Pedir o registro A2P em paralelo.*
-2. **Backend + painel real**: MongoDB, login de verdade, `/dashboard` com conversas reais, PWA e notificações.
+2. **Backend + painel real**: MongoDB (importar o histórico do GHL — ver [IMPORTACAO-GHL.md](IMPORTACAO-GHL.md)), login de verdade, `/dashboard` com conversas reais, PWA e notificações.
 3. **Bot no chat do site**, com o mesmo cérebro e as ferramentas (preço, Jobber, passar para o Leonardo).
 4. **Bot no SMS**, assim que o A2P for aprovado.
 5. **Follow-ups automáticos** via GitHub Actions.
