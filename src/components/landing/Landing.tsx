@@ -75,7 +75,7 @@ export function LandingHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <a href={siteInfo.phoneHref} className="hidden px-3 text-sm text-white/70 hover:text-white xl:inline">
+          <a href={siteInfo.phoneHref} className="hidden whitespace-nowrap px-3 text-sm text-white/70 hover:text-white xl:inline">
             {siteInfo.phone}
           </a>
           <BookButton className="rounded-full bg-gd-yellow px-5 py-2.5 text-sm font-semibold text-gd-ink transition hover:brightness-105">
@@ -392,9 +392,9 @@ export function FaqSection() {
           <h2 className="mt-5 font-heading text-5xl font-semibold tracking-[-0.04em] md:text-6xl">
             Good <Serif className="text-gd-blue">questions.</Serif>
           </h2>
-          <p className="mt-6 max-w-xs text-gd-ink/60">
+          <p className="mt-6 max-w-sm text-gd-ink/60">
             Anything else? Call or text{" "}
-            <a href={siteInfo.phoneHref} className="font-semibold text-gd-ink underline decoration-gd-yellow decoration-2 underline-offset-4">
+            <a href={siteInfo.phoneHref} className="whitespace-nowrap font-semibold text-gd-ink underline decoration-gd-yellow decoration-2 underline-offset-4">
               {siteInfo.phone}
             </a>
             .
@@ -438,7 +438,7 @@ export function FinalCta() {
             <Arrow />
           </BookButton>
           <a href={siteInfo.phoneHref} className="text-sm font-medium text-white/80 underline-offset-4 hover:underline">
-            or call {siteInfo.phone}
+            or call <span className="whitespace-nowrap">{siteInfo.phone}</span>
           </a>
         </div>
       </div>
