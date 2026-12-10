@@ -17,6 +17,7 @@ import {
   getService,
   submitBooking,
 } from "@/lib/booking";
+import { NOT_SURE, OTHER_MAKE, VEHICLE_MAKES, fetchModels, vehicleYears } from "@/lib/vehicles";
 
 type Answers = Record<string, string | string[] | boolean | undefined>;
 
@@ -59,6 +60,7 @@ type Step =
       subtitle?: string;
       fields: { name: string; label: string; placeholder: string }[];
     }
+  | { id: string; kind: "vehicle"; title: string; subtitle?: string }
   | { id: string; kind: "slot"; title: string; subtitle?: string }
   | { id: string; kind: "review"; title: string; subtitle?: string };
 
@@ -162,14 +164,9 @@ const CONTACT_STEPS: Step[] = [
 
 const VEHICLE_INFO_STEP: Step = {
   id: "vehicleInfo",
-  kind: "fields",
-  title: "Tell us about your vehicle",
-  subtitle: "Year, make and model.",
-  fields: [
-    { name: "year", label: "Year", placeholder: "2022" },
-    { name: "make", label: "Make", placeholder: "Toyota" },
-    { name: "model", label: "Model", placeholder: "RAV4" },
-  ],
+  kind: "vehicle",
+  title: "Which vehicle is it?",
+  subtitle: "Pick the year, then the brand, then the model. Not sure of the model? Choose \u201cNot sure\u201d and we\u2019ll check when we arrive.",
 };
 
 const ZIP_STEP: Step = {
@@ -262,7 +259,7 @@ function summary(a: Answers) {
       label: "Extras",
       value: ex.length ? ex.map((e) => e.label).join(", ") : "None",
     });
-    const car = `${a.year ?? ""} ${a.make ?? ""} ${a.model ?? ""}`.trim();
+    const car = `${a.year ?? ""} ${a.make ?? ""} ${a.model === NOT_SURE ? "(model not sure)" : (a.model ?? "")}`.trim();
     if (car) rows.push({ label: "Vehicle", value: car });
   }
   rows.push(
@@ -312,6 +309,10 @@ export function BookingFlow({
         return step.fields.every((f) => String(answers[f.name] ?? "").trim())
           ? null
           : "Please fill in all fields.";
+      case "vehicle":
+        if (!answers.year) return "Please pick the year.";
+        if (!String(answers.make ?? "").trim()) return "Please pick the brand.";
+        return String(answers.model ?? "").trim() ? null : "Please pick the model (or \u201cNot sure\u201d).";
       case "slot":
         return answers.slot ? null : "Please pick a time.";
       default:
@@ -714,6 +715,10 @@ function StepBody({
     );
   }
 
+  if (step.kind === "vehicle") {
+    return <VehiclePicker answers={answers} set={set} />;
+  }
+
   if (step.kind === "slot") {
     return <SlotPicker value={String(answers.slot ?? "")} onChange={(v) => set("slot", v)} />;
   }
@@ -850,6 +855,135 @@ function Done({ answers, onClose }: { answers: Answers; onClose: () => void }) {
       >
         Back to site
       </button>
+    </div>
+  );
+}
+
+const selectCls =
+  "mt-2 w-full appearance-none rounded-2xl border border-white/15 bg-white/[0.04] py-4 pl-4 pr-12 font-heading text-lg text-white outline-none transition focus:border-gd-yellow disabled:cursor-not-allowed disabled:opacity-35 [&>option]:bg-gd-navy [&>option]:text-white";
+
+function Chevron() {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute bottom-5 right-4 h-5 w-5 text-gd-yellow" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M5 8l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function VehiclePicker({
+  answers,
+  set,
+}: {
+  answers: Answers;
+  set: (field: string, value: Answers[string]) => void;
+}) {
+  const year = String(answers.year ?? "");
+  const make = String(answers.make ?? "");
+  const model = String(answers.model ?? "");
+  const otherMake = Boolean(answers.makeOther);
+  const years = useMemo(() => vehicleYears(), []);
+  const [models, setModels] = useState<{ key: string; list: string[] } | null>(null);
+  const key = `${year}|${make}`;
+  const loading = Boolean(year && make && !otherMake && models?.key !== key);
+
+  useEffect(() => {
+    if (!year || !make || otherMake) return;
+    let live = true;
+    fetchModels(year, make).then((list) => {
+      if (live) setModels({ key: `${year}|${make}`, list });
+    });
+    return () => {
+      live = false;
+    };
+  }, [year, make, otherMake]);
+
+  const list = models?.key === key ? models.list : [];
+  const yearRef = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (!year) yearRef.current?.focus();
+  }, [year]);
+
+  return (
+    <div className="grid gap-5 sm:grid-cols-3">
+      <label className="relative block">
+        <span className="text-sm text-white/55">1. Year</span>
+        <select
+          ref={yearRef}
+          value={year}
+          onChange={(e) => {
+            set("year", e.target.value);
+            if (!otherMake) set("model", "");
+          }}
+          className={selectCls}
+        >
+          <option value="" disabled>Select year</option>
+          {years.map((y) => (
+            <option key={y} value={y}>{y}</option>
+          ))}
+        </select>
+        <Chevron />
+      </label>
+
+      <label className="relative block">
+        <span className="text-sm text-white/55">2. Make</span>
+        <select
+          value={otherMake ? OTHER_MAKE : make}
+          disabled={!year}
+          onChange={(e) => {
+            const v = e.target.value;
+            set("makeOther", v === OTHER_MAKE);
+            set("make", v === OTHER_MAKE ? "" : v);
+            set("model", "");
+          }}
+          className={selectCls}
+        >
+          <option value="" disabled>Select make</option>
+          {VEHICLE_MAKES.map((m) => (
+            <option key={m} value={m}>{m}</option>
+          ))}
+          <option value={OTHER_MAKE}>Other brand</option>
+        </select>
+        <Chevron />
+      </label>
+
+      <label className="relative block">
+        <span className="text-sm text-white/55">3. Model</span>
+        {otherMake ? (
+          <input
+            placeholder="Model"
+            value={model}
+            onChange={(e) => set("model", e.target.value)}
+            className={selectCls + " placeholder:text-white/25"}
+          />
+        ) : (
+          <select
+            value={model}
+            disabled={!year || !make || loading}
+            onChange={(e) => set("model", e.target.value)}
+            className={selectCls}
+          >
+            <option value="" disabled>{loading ? "Loading models\u2026" : "Select model"}</option>
+            {list.map((m) => (
+              <option key={m} value={m}>{m}</option>
+            ))}
+            <option value={NOT_SURE}>{list.length ? "Not sure / not listed" : NOT_SURE}</option>
+          </select>
+        )}
+        {otherMake ? null : <Chevron />}
+      </label>
+
+      {otherMake ? (
+        <label className="block sm:col-span-3">
+          <span className="text-sm text-white/55">Brand</span>
+          <input
+            autoFocus
+            placeholder="Type the brand"
+            value={make}
+            onChange={(e) => set("make", e.target.value)}
+            className={selectCls + " placeholder:text-white/25"}
+          />
+        </label>
+      ) : null}
     </div>
   );
 }
