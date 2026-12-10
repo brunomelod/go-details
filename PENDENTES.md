@@ -1,6 +1,6 @@
 # Pendências — Go Details
 
-Atualizado em 08/12/2026. Itens marcados com ⚠️ importam antes de apontar o domínio para a Vercel.
+Atualizado em 10/12/2026. Itens marcados com ⚠️ importam antes de apontar o domínio para a Vercel.
 Plano de automação (bot, Jobber, painel): [docs/PLANO-AUTOMACAO.md](docs/PLANO-AUTOMACAO.md).
 
 Site publicado em https://go-details.vercel.app (deploy automático a cada push na `main`).
@@ -16,6 +16,7 @@ Pedido do Leonardo: home nova, profissional e focada em conversão. A `main` seg
 - **Formulário** (`BookingFlow.tsx`): tela cheia em etapas, painel lateral com foto do serviço + resumo ao vivo + total estimado. Home/Commercial: nome → e-mail → telefone (+ consentimento de SMS) → CEP → horário. Auto: veículo → pacote (preço por veículo) → extras → contato → ano/marca/modelo → CEP → horário → revisão. Bundle: veículo → pacote → contato → CEP → horário.
 - **Mockado:** horários (`getAvailableSlots` em `src/lib/booking.ts`, no lugar da agenda do Google) e envio (`submitBooking`, só grava no inbox demo do `localStorage`). Ligar à agenda real (Google Calendar ou Jobber) e à rota de API (Jobber + Resend).
 - Falta: páginas internas (serviços, about, quizzes antigos) ainda no visual antigo; decidir se viram parte da landing, se são redesenhadas ou redirecionam. Componentes antigos da home (`Hero`, `StatsBar` etc.) ficaram sem uso. Balão do chat demo (amarelo) ainda aparece por cima da landing.
+- **Veículo no Auto Detailing** (pedido do Leonardo, 10/12/2026): menus em cascata como em concessionária, Ano → Marca → Modelo (`src/lib/vehicles.ts`). Os modelos vêm da API pública e gratuita da NHTSA (vPIC), filtrados por ano e marca; há "Not sure / not listed" no modelo e "Other brand" para digitar. Se a NHTSA cair, o menu de modelo mostra só "Not sure" (o agendamento não trava). A lista de marcas é fixa (38 mais comuns nos EUA).
 - Bundle sem preço de limpeza no formulário (só o detailing); definir com o Leonardo.
 - Validar textos com o Leonardo ("Every detail, handled.", "Booked in two minutes", estatísticas 160+/4K+ vindas do site antigo, "5.0" no Google).
 - Rodar Lighthouse (desempenho/imagens grandes) antes de publicar.
