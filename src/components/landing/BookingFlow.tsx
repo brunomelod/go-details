@@ -204,11 +204,11 @@ function stepsFor(service: ServiceId | undefined): Step[] {
     case "auto":
       return [
         SERVICE_STEP,
+        VEHICLE_INFO_STEP,
         VEHICLE_STEP,
         PACKAGE_STEP,
         EXTRAS_STEP,
         ...tail,
-        VEHICLE_INFO_STEP,
         ZIP_STEP,
         SLOT_STEP,
         REVIEW_STEP,
@@ -251,16 +251,18 @@ function summary(a: Answers) {
   const rows: { label: string; value: string }[] = [
     { label: "Service", value: getService(a.service as ServiceId).name },
   ];
+  if (a.service === "auto") {
+    const car = `${a.year ?? ""} ${a.make ?? ""} ${a.model === NOT_SURE ? "(model not sure)" : (a.model ?? "")}`.trim();
+    if (car) rows.push({ label: "Vehicle", value: car });
+  }
   if (a.vehicle) rows.push({ label: "Vehicle type", value: String(a.vehicle) });
   if (a.package) rows.push({ label: "Package", value: String(a.package) });
-  if (a.service === "auto") {
+  if (a.service === "auto" && a.package) {
     const ex = selectedExtras(a);
     rows.push({
       label: "Extras",
       value: ex.length ? ex.map((e) => e.label).join(", ") : "None",
     });
-    const car = `${a.year ?? ""} ${a.make ?? ""} ${a.model === NOT_SURE ? "(model not sure)" : (a.model ?? "")}`.trim();
-    if (car) rows.push({ label: "Vehicle", value: car });
   }
   rows.push(
     { label: "Name", value: String(a.name ?? "") },
