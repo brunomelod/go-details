@@ -200,7 +200,7 @@ const SLOT_STEP: Step = {
   subtitle: "Pick a day and an arrival window (Mountain Time).",
 };
 
-const HOME_SLOT_STEP: Step = {
+const WALKTHROUGH_SLOT_STEP: Step = {
   ...SLOT_STEP,
   title: "When would you like us to stop by for your complimentary walkthrough?",
 };
@@ -231,17 +231,17 @@ function stepsFor(service: ServiceId | undefined, typeKnown = false): Step[] {
     case "bundle":
       return [
         SERVICE_STEP,
-        VEHICLE_STEP,
+        VEHICLE_INFO_STEP,
+        ...(typeKnown ? [] : [VEHICLE_STEP]),
         PACKAGE_STEP,
         ...tail,
         ZIP_STEP,
-        SLOT_STEP,
+        WALKTHROUGH_SLOT_STEP,
         REVIEW_STEP,
       ];
     case "home":
-      return [SERVICE_STEP, ...tail, ZIP_STEP, HOME_SLOT_STEP, REVIEW_STEP];
     case "commercial":
-      return [SERVICE_STEP, ...tail, ZIP_STEP, SLOT_STEP, REVIEW_STEP];
+      return [SERVICE_STEP, ...tail, ZIP_STEP, WALKTHROUGH_SLOT_STEP, REVIEW_STEP];
     default:
       return [SERVICE_STEP];
   }
@@ -267,7 +267,7 @@ function summary(a: Answers) {
   const rows: { label: string; value: string }[] = [
     { label: "Service", value: getService(a.service as ServiceId).name },
   ];
-  if (a.service === "auto") {
+  if (a.service === "auto" || a.service === "bundle") {
     const car = `${a.year ?? ""} ${a.make ?? ""} ${a.model === NOT_SURE ? "(model not sure)" : (a.model ?? "")}`.trim();
     if (car) rows.push({ label: "Vehicle", value: car });
   }
