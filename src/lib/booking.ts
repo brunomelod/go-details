@@ -142,12 +142,26 @@ export type BookingRequest = {
 };
 
 /**
- * MOCK submit. For now it only records the request in the demo inbox
- * (localStorage) so it shows up on /dashboard.
- * TODO: POST to an API route → Jobber (client + request) + Resend e-mail.
+ * Sends the request to /api/booking, which creates the client + Request in
+ * Jobber and e-mails the business. Also keeps a copy in the demo inbox
+ * (localStorage) used by /dashboard.
  */
-export async function submitBooking(req: BookingRequest) {
-  await new Promise((r) => setTimeout(r, 700));
+export async function submitBooking(
+  req: BookingRequest,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  let ok = false;
+  try {
+    const res = await fetch("/api/booking", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    });
+    ok = res.ok && Boolean((await res.json().catch(() => null))?.ok);
+  } catch {
+    ok = false;
+  }
+  if (!ok) return { ok: false, error: "not_delivered" };
+
   const service = getService(req.service);
   submitQuizBooking({
     quizId: `landing-${req.service}`,
@@ -162,5 +176,5 @@ export async function submitBooking(req: BookingRequest) {
     ],
     estimatedTotal: req.estimatedTotal ?? undefined,
   });
-  return { ok: true as const };
+  return { ok: true };
 }

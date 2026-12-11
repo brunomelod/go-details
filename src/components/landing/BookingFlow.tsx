@@ -346,7 +346,7 @@ export function BookingFlow({
     }
     if (step.kind === "review") {
       setStatus("sending");
-      await submitBooking({
+      const result = await submitBooking({
         service: answers.service as ServiceId,
         name: String(answers.name ?? ""),
         email: String(answers.email ?? ""),
@@ -359,6 +359,13 @@ export function BookingFlow({
         ),
         estimatedTotal: estimate(answers),
       });
+      if (!result.ok) {
+        setStatus("idle");
+        setError(
+          `We couldn\u2019t send your request. Please try again, or call or text ${siteInfo.phone}.`,
+        );
+        return;
+      }
       setStatus("done");
       return;
     }
