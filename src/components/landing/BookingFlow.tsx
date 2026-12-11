@@ -206,14 +206,15 @@ const REVIEW_STEP: Step = {
   subtitle: "No payment now. We'll confirm your visit right away.",
 };
 
-function stepsFor(service: ServiceId | undefined): Step[] {
+function stepsFor(service: ServiceId | undefined, typeKnown = false): Step[] {
   const tail = [...CONTACT_STEPS];
   switch (service) {
     case "auto":
       return [
         SERVICE_STEP,
         VEHICLE_INFO_STEP,
-        VEHICLE_STEP,
+        // vehicle type comes from the model when we can tell; ask only otherwise
+        ...(typeKnown ? [] : [VEHICLE_STEP]),
         PACKAGE_STEP,
         EXTRAS_STEP,
         ...tail,
@@ -297,8 +298,8 @@ export function BookingFlow({
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
 
   const steps = useMemo(
-    () => stepsFor(answers.service as ServiceId | undefined),
-    [answers.service],
+    () => stepsFor(answers.service as ServiceId | undefined, Boolean(answers.vehicleAuto)),
+    [answers.service, answers.vehicleAuto],
   );
   const step = steps[Math.min(index, steps.length - 1)];
   const total = steps.length > 1 ? steps.length : 6;
@@ -614,21 +615,35 @@ function StepBody({
       );
     }
 
-    const matched =
-      step.field === "vehicle" && answers.vehicleAuto && current
-        ? `${answers.year ?? ""} ${answers.make ?? ""} ${answers.model ?? ""}`.trim()
-        : null;
+    const autoType =
+      step.field === "package" && answers.vehicleAuto ? String(answers.vehicle ?? "") : null;
 
     return (
       <div className="grid gap-3 sm:grid-cols-2">
-        {matched ? (
-          <p className="flex items-start gap-3 rounded-2xl border border-gd-yellow/30 bg-gd-yellow/10 px-4 py-3 text-sm text-white/80 sm:col-span-2">
-            <span className="mt-0.5 text-gd-yellow">✦</span>
+        {autoType ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white/70 sm:col-span-2">
+            <span className="text-gd-yellow">✦</span>
             <span>
-              Based on your <strong className="text-white">{matched}</strong>, we picked{" "}
-              <strong className="text-gd-yellow">{String(current)}</strong>. Just continue, or tap another type if that&apos;s not right.
+              {`${answers.year ?? ""} ${answers.make ?? ""} ${answers.model ?? ""}`.trim()} · priced as
             </span>
-          </p>
+            <label className="relative">
+              <span className="sr-only">Vehicle type</span>
+              <select
+                data-enter-skip
+                value={autoType}
+                onChange={(e) => set("vehicle", e.target.value)}
+                className="appearance-none rounded-full border border-gd-yellow/50 bg-gd-yellow/10 py-1.5 pl-3 pr-8 font-semibold text-gd-yellow outline-none transition hover:border-gd-yellow focus:border-gd-yellow [&>option]:bg-gd-navy [&>option]:text-white"
+              >
+                {AUTO_VEHICLES.map((v) => (
+                  <option key={v} value={v}>{v}</option>
+                ))}
+              </select>
+              <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gd-yellow" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M5 8l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </label>
+            <span className="text-white/45">Not right? Tap to change.</span>
+          </div>
         ) : null}
         {options.map((o, i) => {
           const selected = multi
