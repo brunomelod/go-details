@@ -1,6 +1,6 @@
 # Pendências — Go Details
 
-Atualizado em 10/12/2026. Itens marcados com ⚠️ importam antes de apontar o domínio para a Vercel.
+Atualizado em 11/12/2026. Itens marcados com ⚠️ importam antes de apontar o domínio para a Vercel.
 Plano de automação (bot, Jobber, painel): [docs/PLANO-AUTOMACAO.md](docs/PLANO-AUTOMACAO.md).
 
 Site publicado em https://go-details.vercel.app (deploy automático a cada push na `main`).
@@ -17,6 +17,7 @@ Pedido do Leonardo: home nova, profissional e focada em conversão. A `main` seg
 - **Mockado:** horários (`getAvailableSlots` em `src/lib/booking.ts`, no lugar da agenda do Google) e envio (`submitBooking`, só grava no inbox demo do `localStorage`). Ligar à agenda real (Google Calendar ou Jobber) e à rota de API (Jobber + Resend).
 - Falta: páginas internas (serviços, about, quizzes antigos) ainda no visual antigo; decidir se viram parte da landing, se são redesenhadas ou redirecionam. Componentes antigos da home (`Hero`, `StatsBar` etc.) ficaram sem uso. Balão do chat demo (amarelo) ainda aparece por cima da landing.
 - **Veículo no Auto Detailing** (pedido do Leonardo, 10/12/2026): menus em cascata como em concessionária, Ano → Marca → Modelo (`src/lib/vehicles.ts`). Os modelos vêm da API pública e gratuita da NHTSA (vPIC), filtrados por ano e marca; há "Not sure / not listed" no modelo e "Other brand" para digitar. Se a NHTSA cair, o menu de modelo mostra só "Not sure" (o agendamento não trava). A lista de marcas é fixa (38 mais comuns nos EUA).
+- **Tipo do veículo automático** (11/12/2026): ao escolher o modelo, o formulário já marca o tipo que define o preço (ex.: Honda Odyssey → Full-Size SUV / Minivan, F-150 → Pickup, RAV4 → Compact SUV) e mostra "Based on your…"; o cliente pode trocar. Regras em `guessVehicleType` (`src/lib/vehicles.ts`): listas de modelos conhecidos (vans, picapes, SUVs grandes/minivans, cupês) e, fora delas, o tipo da NHTSA (carro → sedan, SUV → compact, caminhão → pickup). **Validar com o Leonardo** onde ficam casos de fronteira (Bronco, Grand Cherokee, Model Y, Atlas Cross Sport etc.).
 - Bundle sem preço de limpeza no formulário (só o detailing); definir com o Leonardo.
 - Validar textos com o Leonardo ("Every detail, handled.", "Booked in two minutes", estatísticas 160+/4K+ vindas do site antigo, "5.0" no Google).
 - Rodar Lighthouse (desempenho/imagens grandes) antes de publicar.

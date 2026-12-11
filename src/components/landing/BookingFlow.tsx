@@ -17,7 +17,15 @@ import {
   getService,
   submitBooking,
 } from "@/lib/booking";
-import { NOT_SURE, OTHER_MAKE, VEHICLE_MAKES, fetchModels, vehicleYears } from "@/lib/vehicles";
+import {
+  NOT_SURE,
+  OTHER_MAKE,
+  VEHICLE_MAKES,
+  type VehicleModel,
+  fetchModels,
+  guessVehicleType,
+  vehicleYears,
+} from "@/lib/vehicles";
 
 type Answers = Record<string, string | string[] | boolean | undefined>;
 
@@ -518,7 +526,7 @@ export function BookingFlow({
                     ←
                   </button>
                 ) : null}
-                {step.kind !== "choice" ? (
+                {step.kind !== "choice" || (step.field !== "service" && answers[step.field]) ? (
                   <button
                     type="button"
                     data-enter-skip
@@ -606,8 +614,22 @@ function StepBody({
       );
     }
 
+    const matched =
+      step.field === "vehicle" && answers.vehicleAuto && current
+        ? `${answers.year ?? ""} ${answers.make ?? ""} ${answers.model ?? ""}`.trim()
+        : null;
+
     return (
       <div className="grid gap-3 sm:grid-cols-2">
+        {matched ? (
+          <p className="flex items-start gap-3 rounded-2xl border border-gd-yellow/30 bg-gd-yellow/10 px-4 py-3 text-sm text-white/80 sm:col-span-2">
+            <span className="mt-0.5 text-gd-yellow">✦</span>
+            <span>
+              Based on your <strong className="text-white">{matched}</strong>, we picked{" "}
+              <strong className="text-gd-yellow">{String(current)}</strong>. Just continue, or tap another type if that&apos;s not right.
+            </span>
+          </p>
+        ) : null}
         {options.map((o, i) => {
           const selected = multi
             ? ((current as string[]) ?? []).includes(o.value)
@@ -628,6 +650,7 @@ function StepBody({
                   onServicePicked(o.value as ServiceId);
                 } else {
                   set(step.field, o.value);
+                  if (step.field === "vehicle" && o.value !== current) set("vehicleAuto", false);
                   onPicked();
                 }
               }}
@@ -884,7 +907,7 @@ function VehiclePicker({
   const model = String(answers.model ?? "");
   const otherMake = Boolean(answers.makeOther);
   const years = useMemo(() => vehicleYears(), []);
-  const [models, setModels] = useState<{ key: string; list: string[] } | null>(null);
+  const [models, setModels] = useState<{ key: string; list: VehicleModel[] } | null>(null);
   const key = `${year}|${make}`;
   const loading = Boolean(year && make && !otherMake && models?.key !== key);
 
@@ -900,6 +923,12 @@ function VehiclePicker({
   }, [year, make, otherMake]);
 
   const list = models?.key === key ? models.list : [];
+  const clearAuto = () => {
+    if (answers.vehicleAuto) {
+      set("vehicle", undefined);
+      set("vehicleAuto", false);
+    }
+  };
   const yearRef = useRef<HTMLSelectElement>(null);
   useEffect(() => {
     if (!year) yearRef.current?.focus();
@@ -914,7 +943,10 @@ function VehiclePicker({
           value={year}
           onChange={(e) => {
             set("year", e.target.value);
-            if (!otherMake) set("model", "");
+            if (!otherMake) {
+              set("model", "");
+              clearAuto();
+            }
           }}
           className={selectCls}
         >
@@ -936,6 +968,7 @@ function VehiclePicker({
             set("makeOther", v === OTHER_MAKE);
             set("make", v === OTHER_MAKE ? "" : v);
             set("model", "");
+            clearAuto();
           }}
           className={selectCls}
         >
@@ -961,12 +994,20 @@ function VehiclePicker({
           <select
             value={model}
             disabled={!year || !make || loading}
-            onChange={(e) => set("model", e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              set("model", v);
+              const guess = guessVehicleType(v, list.find((m) => m.name === v)?.type);
+              if (guess) {
+                set("vehicle", guess);
+                set("vehicleAuto", true);
+              } else clearAuto();
+            }}
             className={selectCls}
           >
             <option value="" disabled>{loading ? "Loading models\u2026" : "Select model"}</option>
             {list.map((m) => (
-              <option key={m} value={m}>{m}</option>
+              <option key={m.name} value={m.name}>{m.name}</option>
             ))}
             <option value={NOT_SURE}>{list.length ? "Not sure / not listed" : NOT_SURE}</option>
           </select>
