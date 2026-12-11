@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { siteInfo } from "@/data/site-info";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AUTO_PACKAGES,
@@ -199,6 +200,11 @@ const SLOT_STEP: Step = {
   subtitle: "Pick a day and an arrival window (Mountain Time).",
 };
 
+const HOME_SLOT_STEP: Step = {
+  ...SLOT_STEP,
+  title: "When would you like us to stop by for your complimentary walkthrough?",
+};
+
 const REVIEW_STEP: Step = {
   id: "review",
   kind: "review",
@@ -233,6 +239,7 @@ function stepsFor(service: ServiceId | undefined, typeKnown = false): Step[] {
         REVIEW_STEP,
       ];
     case "home":
+      return [SERVICE_STEP, ...tail, ZIP_STEP, HOME_SLOT_STEP, REVIEW_STEP];
     case "commercial":
       return [SERVICE_STEP, ...tail, ZIP_STEP, SLOT_STEP, REVIEW_STEP];
     default:
@@ -885,8 +892,41 @@ function Done({ answers, onClose }: { answers: Answers; onClose: () => void }) {
       <p className="mx-auto mt-3 max-w-md text-lg text-white/65">
         You asked for{" "}
         <span className="font-semibold text-white">{formatSlot(String(answers.slot))}</span>.
-        We&apos;ll confirm by email{answers.smsConsent ? " and text" : ""} shortly.
       </p>
+
+      <div className="mx-auto mt-8 max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-5 text-left md:p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/45">What happens next</p>
+        <ol className="mt-4 space-y-4">
+          {[
+            {
+              t: "Your official quote",
+              d: `We'll email you${answers.smsConsent ? " and text you" : ""} an official quote with everything you picked.`,
+            },
+            {
+              t: "Approve and save your card",
+              d: "Review it, approve the quote and pay the security deposit. Your card is kept on file securely.",
+            },
+            {
+              t: "You're booked",
+              d: "Once the quote is approved, your appointment is officially secured.",
+            },
+          ].map((s, i) => (
+            <li key={s.t} className="flex gap-3">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-gd-yellow/50 font-serif text-sm italic text-gd-yellow">
+                {i + 1}
+              </span>
+              <span>
+                <span className="block font-semibold text-white">{s.t}</span>
+                <span className="block text-sm text-white/60">{s.d}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-5 border-t border-white/10 pt-4 text-xs text-white/45">
+          Don&apos;t see the email? Check your spam folder or call{" "}
+          <a href={siteInfo.phoneHref} className="whitespace-nowrap text-white/70 underline underline-offset-2">{siteInfo.phone}</a>.
+        </p>
+      </div>
       <button
         type="button"
         data-enter-skip
