@@ -51,9 +51,9 @@ export async function POST(request: Request) {
   const service = getService(req.service);
   const when = formatSlot(req.slot);
   const title =
-    req.service === "home"
-      ? "Home Cleaning Walkthrough & Estimate (website)"
-      : `${service.name} (website)`;
+    req.service === "auto"
+      ? `${service.name} (website)`
+      : `${service.name} Walkthrough & Estimate (website)`;
 
   const rows: Row[] = [
     { label: "Service", value: service.name },
