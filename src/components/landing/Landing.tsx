@@ -193,7 +193,7 @@ export function StatementSection() {
         <Kicker>The Go Details standard</Kicker>
         <p className="mt-8 max-w-5xl font-heading text-[clamp(2rem,4.6vw,4.2rem)] font-medium leading-[1.08] tracking-[-0.035em]">
           We come to your driveway
-          <InlinePhoto src="/images/inline-headlight.webp" alt="Glossy blue car headlight after a detail" />
+          <InlinePhoto src="/images/inline-headlight-charger.webp" alt="Glossy blue Dodge Charger headlight after a detail" />
           or your doorstep
           <InlinePhoto src="/images/inline-kitchen-sink.webp" alt="Spotless kitchen sink and counter" />
           and leave it <Serif className="text-gd-blue">better than new.</Serif>
