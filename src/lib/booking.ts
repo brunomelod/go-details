@@ -32,8 +32,8 @@ export const SERVICES: ServiceInfo[] = [
     description:
       "Deep cleans, recurring visits, move-in / move-out and Airbnb turnovers.",
     fromPrice: "From $244",
-    image: "/images/result-02.webp",
-    imageAlt: "Clean dining room with set table",
+    image: "/images/service-card-home.webp",
+    imageAlt: "Bright, clean living room in a client's home",
   },
   {
     id: "commercial",
@@ -42,8 +42,8 @@ export const SERVICES: ServiceInfo[] = [
     description:
       "Crew size and schedule matched to your workspace, after hours if needed.",
     fromPrice: "Custom quote",
-    image: "/images/quiz-commercial.avif",
-    imageAlt: "Bright, clean commercial space with glass walls",
+    image: "/images/service-card-commercial.webp",
+    imageAlt: "Go Details cleaner wiping down a dental office front desk",
   },
   {
     id: "bundle",
@@ -52,9 +52,8 @@ export const SERVICES: ServiceInfo[] = [
     description:
       "Your home cleaned and your car detailed on the same day, one booking.",
     fromPrice: "Custom quote",
-    image: "/images/result-01.webp",
-    image2: "/images/service-shine-pristine.webp",
-    imageAlt: "Clean living room and a freshly detailed car",
+    image: "/images/service-card-bundle.webp",
+    imageAlt: "Go Details team detailing a car in the driveway while a cleaner leaves the house",
   },
 ];
 
