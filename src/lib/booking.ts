@@ -133,6 +133,9 @@ export type BookingRequest = {
   name: string;
   email: string;
   phone: string;
+  street: string;
+  city: string;
+  state: string;
   zip: string;
   slot: string;
   smsConsent: boolean;
@@ -169,7 +172,7 @@ export async function submitBooking(
     customerContact: [req.phone, req.email].filter(Boolean).join(" · "),
     summaryLines: [
       `Preferred time: ${formatSlot(req.slot)}`,
-      `Zip: ${req.zip}`,
+      `Address: ${req.street}, ${req.city}, ${req.state} ${req.zip}`,
       ...req.details.map((d) => `${d.label}: ${d.value}`),
       `SMS consent: ${req.smsConsent ? "yes" : "no"}`,
     ],

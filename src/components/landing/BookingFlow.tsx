@@ -67,7 +67,15 @@ type Step =
       kind: "fields";
       title: string;
       subtitle?: string;
-      fields: { name: string; label: string; placeholder: string }[];
+      fields: {
+        name: string;
+        label: string;
+        placeholder: string;
+        autoComplete?: string;
+        inputMode?: "numeric" | "text";
+        span?: string;
+      }[];
+      validate?: (a: Answers) => string | null;
     }
   | { id: string; kind: "vehicle"; title: string; subtitle?: string }
   | { id: string; kind: "slot"; title: string; subtitle?: string }
@@ -178,19 +186,20 @@ const VEHICLE_INFO_STEP: Step = {
   subtitle: "Pick the year, then the brand, then the model. Not sure of the model? Choose \u201cNot sure\u201d and we\u2019ll check when we arrive.",
 };
 
-const ZIP_STEP: Step = {
-  id: "zip",
-  kind: "text",
-  field: "zip",
-  title: "What's your zip code?",
+const ADDRESS_STEP: Step = {
+  id: "address",
+  kind: "fields",
+  title: "Where should we come?",
   subtitle:
     "We're fully mobile and serve Fort Collins, Timnath, Windsor, Wellington and Loveland.",
-  inputType: "text",
-  placeholder: "80525",
-  autoComplete: "postal-code",
-  inputMode: "numeric",
-  validate: (v) =>
-    /^\d{5}$/.test(v.trim()) ? null : "Please enter a 5-digit zip code.",
+  fields: [
+    { name: "street", label: "Street address", placeholder: "123 Main St", autoComplete: "street-address", span: "sm:col-span-4" },
+    { name: "city", label: "City", placeholder: "Fort Collins", autoComplete: "address-level2", span: "sm:col-span-2" },
+    { name: "state", label: "State", placeholder: "CO", autoComplete: "address-level1" },
+    { name: "zip", label: "Zip code", placeholder: "80525", autoComplete: "postal-code", inputMode: "numeric" },
+  ],
+  validate: (a) =>
+    /^\d{5}$/.test(String(a.zip ?? "").trim()) ? null : "Please enter a 5-digit zip code.",
 };
 
 const SLOT_STEP: Step = {
@@ -224,7 +233,7 @@ function stepsFor(service: ServiceId | undefined, typeKnown = false): Step[] {
         PACKAGE_STEP,
         EXTRAS_STEP,
         ...tail,
-        ZIP_STEP,
+        ADDRESS_STEP,
         SLOT_STEP,
         REVIEW_STEP,
       ];
@@ -235,13 +244,13 @@ function stepsFor(service: ServiceId | undefined, typeKnown = false): Step[] {
         ...(typeKnown ? [] : [VEHICLE_STEP]),
         PACKAGE_STEP,
         ...tail,
-        ZIP_STEP,
+        ADDRESS_STEP,
         WALKTHROUGH_SLOT_STEP,
         REVIEW_STEP,
       ];
     case "home":
     case "commercial":
-      return [SERVICE_STEP, ...tail, ZIP_STEP, WALKTHROUGH_SLOT_STEP, REVIEW_STEP];
+      return [SERVICE_STEP, ...tail, ADDRESS_STEP, WALKTHROUGH_SLOT_STEP, REVIEW_STEP];
     default:
       return [SERVICE_STEP];
   }
@@ -261,6 +270,13 @@ function estimate(a: Answers): number | null {
     );
   }
   return null;
+}
+
+function formatAddress(a: Answers) {
+  const street = String(a.street ?? "").trim();
+  const city = String(a.city ?? "").trim();
+  const tail = `${String(a.state ?? "").trim()} ${String(a.zip ?? "").trim()}`.trim();
+  return [street, city, tail].filter(Boolean).join(", ");
 }
 
 function summary(a: Answers) {
@@ -284,7 +300,7 @@ function summary(a: Answers) {
     { label: "Name", value: String(a.name ?? "") },
     { label: "Email", value: String(a.email ?? "") },
     { label: "Phone", value: String(a.phone ?? "") },
-    { label: "Zip code", value: String(a.zip ?? "") },
+    { label: "Address", value: formatAddress(a) },
   );
   if (a.slot) rows.push({ label: "Preferred time", value: formatSlot(String(a.slot)) });
   return rows;
@@ -298,7 +314,9 @@ export function BookingFlow({
   onClose: () => void;
 }) {
   const [answers, setAnswers] = useState<Answers>(() =>
-    initialService ? { service: initialService, smsConsent: false } : { smsConsent: false },
+    initialService
+      ? { service: initialService, smsConsent: false, state: "CO" }
+      : { smsConsent: false, state: "CO" },
   );
   const [index, setIndex] = useState(initialService ? 1 : 0);
   const [error, setError] = useState<string | null>(null);
@@ -324,9 +342,9 @@ export function BookingFlow({
       case "text":
         return step.validate(String(answers[step.field] ?? ""));
       case "fields":
-        return step.fields.every((f) => String(answers[f.name] ?? "").trim())
-          ? null
-          : "Please fill in all fields.";
+        if (!step.fields.every((f) => String(answers[f.name] ?? "").trim()))
+          return "Please fill in all fields.";
+        return step.validate ? step.validate(answers) : null;
       case "vehicle":
         if (!answers.year) return "Please pick the year.";
         if (!String(answers.make ?? "").trim()) return "Please pick the brand.";
@@ -351,11 +369,14 @@ export function BookingFlow({
         name: String(answers.name ?? ""),
         email: String(answers.email ?? ""),
         phone: String(answers.phone ?? ""),
-        zip: String(answers.zip ?? ""),
+        street: String(answers.street ?? "").trim(),
+        city: String(answers.city ?? "").trim(),
+        state: String(answers.state ?? "").trim(),
+        zip: String(answers.zip ?? "").trim(),
         slot: String(answers.slot ?? ""),
         smsConsent: Boolean(answers.smsConsent),
         details: summary(answers).filter(
-          (r) => !["Name", "Email", "Phone", "Zip code", "Preferred time", "Service"].includes(r.label),
+          (r) => !["Name", "Email", "Phone", "Address", "Preferred time", "Service"].includes(r.label),
         ),
         estimatedTotal: estimate(answers),
       });
@@ -516,7 +537,7 @@ export function BookingFlow({
                     setTimeout(() => setIndex((i) => Math.min(i + 1, steps.length - 1)), 220)
                   }
                   onServicePicked={(id) => {
-                    setAnswers((a) => ({ service: id, smsConsent: a.smsConsent }));
+                    setAnswers((a) => ({ service: id, smsConsent: a.smsConsent, state: "CO" }));
                     setError(null);
                     setTimeout(() => setIndex(1), 220);
                   }}
@@ -752,13 +773,15 @@ function StepBody({
 
   if (step.kind === "fields") {
     return (
-      <div className="grid gap-6 sm:grid-cols-3">
+      <div className="grid gap-6 sm:grid-cols-4">
         {step.fields.map((f, i) => (
-          <label key={f.name} className="block">
+          <label key={f.name} className={`block ${f.span ?? ""}`}>
             <span className="text-sm text-white/55">{f.label}</span>
             <input
               ref={i === 0 ? inputRef : undefined}
               placeholder={f.placeholder}
+              autoComplete={f.autoComplete}
+              inputMode={f.inputMode}
               value={String(answers[f.name] ?? "")}
               onChange={(e) => set(f.name, e.target.value)}
               className="mt-1 w-full border-b border-white/20 bg-transparent pb-2 font-heading text-2xl text-white caret-gd-yellow outline-none placeholder:text-white/20 focus:border-gd-yellow"
