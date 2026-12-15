@@ -60,3 +60,10 @@ Pedido do Leonardo: home nova, profissional e focada em conversão. A `main` seg
 - Branches antigas no GitHub (`self-host-images-and-site-backup`, `migrate-site-pages`) não foram apagadas.
 - Um 404 apareceu uma vez no console do dev e não se repetiu; origem não identificada.
 - Conversa de teste "Teste Claude" no `localStorage` do navegador de dev (só local).
+
+## 15/12/2026 — galeria, letreiro do hero e endereço no quiz
+- Galeria "Proof is in the finish": último tile agora é a sala (living-room); banco de carro foi para o lightbox.
+- Letreiro do hero: só Recurring Cleaning, Commercial Cleaning, Airbnb Turnovers, Auto Detailing + cidades.
+- Quiz: etapa de endereço completo (street, city, state, zip). No Jobber cria/reaproveita a Property e liga ao Request (`ensureProperty` em src/lib/jobber.ts).
+- Falta: confirmar com um pedido real que a Property aparece no Request do Jobber.
+- Trocar credenciais (GitHub, Vercel, Jobber Client Secret, Resend) — prioridade.

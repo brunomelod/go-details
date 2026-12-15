@@ -90,11 +90,10 @@ export function LandingHeader() {
 /* ---------- hero ---------- */
 
 const MARQUEE = [
-  "Auto Detailing",
-  "Home Cleaning",
+  "Recurring Cleaning",
   "Commercial Cleaning",
   "Airbnb Turnovers",
-  "Move-In / Move-Out",
+  "Auto Detailing",
   "Fort Collins",
   "Windsor",
   "Timnath",

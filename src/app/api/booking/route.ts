@@ -1,5 +1,5 @@
 import { formatSlot, getService, type ServiceId } from "@/lib/booking";
-import { createRequest, findOrCreateClient, jobberConfigured } from "@/lib/jobber";
+import { createRequest, ensureProperty, findOrCreateClient, jobberConfigured } from "@/lib/jobber";
 import { emailConfigured, sendBookingEmail } from "@/lib/notify-email";
 
 const SERVICE_IDS: ServiceId[] = ["auto", "home", "commercial", "bundle"];
@@ -15,11 +15,15 @@ function parse(body: unknown) {
   const name = str(b.name, 120);
   const email = str(b.email, 200);
   const phone = str(b.phone, 40);
+  const street = str(b.street, 200);
+  const city = str(b.city, 80);
+  const state = str(b.state, 40);
   const zip = str(b.zip, 12);
   const slot = str(b.slot, 40);
   if (!SERVICE_IDS.includes(service)) return null;
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
   if (phone.replace(/\D/g, "").length < 7 || !zip) return null;
+  if (!street || !city || !state) return null;
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(slot)) return null;
 
   const details: Row[] = Array.isArray(b.details)
@@ -35,7 +39,7 @@ function parse(body: unknown) {
     ? b.estimatedTotal
     : null;
 
-  return { service, name, email, phone, zip, slot, details, smsConsent: b.smsConsent === true, est };
+  return { service, name, email, phone, street, city, state, zip, slot, details, smsConsent: b.smsConsent === true, est };
 }
 
 export async function POST(request: Request) {
@@ -60,7 +64,7 @@ export async function POST(request: Request) {
     { label: "Name", value: req.name },
     { label: "Email", value: req.email },
     { label: "Phone", value: req.phone },
-    { label: "Zip code", value: req.zip },
+    { label: "Address", value: `${req.street}, ${req.city}, ${req.state} ${req.zip}` },
     { label: "Preferred time", value: when },
     ...req.details,
     ...(req.est != null ? [{ label: "Estimate shown", value: `$${req.est.toFixed(2)}` }] : []),
@@ -71,8 +75,16 @@ export async function POST(request: Request) {
   let jobber: { ok: boolean; url?: string; error?: string } = { ok: false, error: "not_configured" };
   if (jobberConfigured()) {
     try {
-      const client = await findOrCreateClient(req);
-      const created = await createRequest({ clientId: client.id, title, details: notes });
+      const address = { street: req.street, city: req.city, state: req.state, zip: req.zip };
+      const client = await findOrCreateClient({ ...req, address });
+      let propertyId: string | undefined;
+      try {
+        propertyId = await ensureProperty(client.id, address);
+      } catch (err) {
+        // The address is still in the notes and the e-mail; don't lose the lead.
+        console.error("[booking] Jobber property failed", err);
+      }
+      const created = await createRequest({ clientId: client.id, propertyId, title, details: notes });
       jobber = { ok: true, url: created.url };
     } catch (err) {
       console.error("[booking] Jobber failed", err);

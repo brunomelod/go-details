@@ -110,12 +110,22 @@ function splitName(full: string) {
   return { firstName: parts.slice(0, -1).join(" "), lastName: parts[parts.length - 1] };
 }
 
+export type Address = { street: string; city: string; state: string; zip: string };
+
+const toJobberAddress = (a: Address) => ({
+  street1: a.street.trim(),
+  city: a.city.trim(),
+  province: a.state.trim(),
+  postalCode: a.zip.trim(),
+  country: "United States",
+});
+
 /** Finds a client by exact e-mail match, or creates one. Returns the client id. */
 export async function findOrCreateClient(input: {
   name: string;
   email: string;
   phone: string;
-  zip: string;
+  address: Address;
 }): Promise<{ id: string; created: boolean }> {
   const email = input.email.trim().toLowerCase();
 
@@ -150,7 +160,7 @@ export async function findOrCreateClient(input: {
         lastName,
         emails: [{ description: "MAIN", primary: true, address: input.email.trim() }],
         phones: [{ description: "MAIN", primary: true, number: input.phone.trim() }],
-        billingAddress: { postalCode: input.zip.trim() },
+        billingAddress: toJobberAddress(input.address),
       },
     },
   );
@@ -159,12 +169,53 @@ export async function findOrCreateClient(input: {
   return { id: created.clientCreate.client.id, created: true };
 }
 
+const norm = (v?: string | null) => (v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/**
+ * Returns the id of the client's property at this address, creating it if the
+ * client doesn't have one yet (repeat customers keep a single property).
+ */
+export async function ensureProperty(clientId: string, address: Address): Promise<string> {
+  const existing = await jobberGql<{
+    client: {
+      clientProperties: {
+        nodes: { id: string; address: { street1?: string | null; postalCode?: string | null } | null }[];
+      };
+    } | null;
+  }>(
+    `query ClientProperties($id: EncodedId!) {
+      client(id: $id) { clientProperties(first: 50) { nodes { id address { street1 postalCode } } } }
+    }`,
+    { id: clientId },
+  );
+  const match = existing.client?.clientProperties.nodes.find(
+    (p) =>
+      norm(p.address?.street1) === norm(address.street) &&
+      norm(p.address?.postalCode) === norm(address.zip),
+  );
+  if (match) return match.id;
+
+  const created = await jobberGql<{
+    propertyCreate: { properties: { id: string }[]; userErrors: UserError[] };
+  }>(
+    `mutation CreateProperty($clientId: EncodedId!, $input: PropertyCreateInput!) {
+      propertyCreate(clientId: $clientId, input: $input) { properties { id } userErrors { message path } }
+    }`,
+    { clientId, input: { properties: [{ address: toJobberAddress(address) }] } },
+  );
+  assertNoUserErrors("propertyCreate", created.propertyCreate.userErrors);
+  const id = created.propertyCreate.properties[0]?.id;
+  if (!id) throw new Error("propertyCreate returned no property");
+  return id;
+}
+
 /**
  * Creates a Request for the client. The booking details go in the request's
  * notes so Leo sees everything the customer picked when building the quote.
  */
 export async function createRequest(input: {
   clientId: string;
+  propertyId?: string;
   title: string;
   details: string;
 }): Promise<{ id: string; url?: string }> {
@@ -177,7 +228,13 @@ export async function createRequest(input: {
     `mutation CreateRequest($input: RequestCreateInput!) {
       requestCreate(input: $input) { request { id jobberWebUri } userErrors { message path } }
     }`,
-    { input: { clientId: input.clientId, title: input.title } },
+    {
+      input: {
+        clientId: input.clientId,
+        title: input.title,
+        ...(input.propertyId ? { propertyId: input.propertyId } : {}),
+      },
+    },
   );
   assertNoUserErrors("requestCreate", created.requestCreate.userErrors);
   const request = created.requestCreate.request;
