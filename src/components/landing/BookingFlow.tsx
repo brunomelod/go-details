@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { sendGTMEvent } from "@next/third-parties/google";
 import { siteInfo } from "@/data/site-info";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -387,6 +388,13 @@ export function BookingFlow({
         );
         return;
       }
+      // Conversion event for GTM/GA4 (no personal data).
+      sendGTMEvent({
+        event: "booking_submitted",
+        service: answers.service,
+        value: estimate(answers) ?? undefined,
+        currency: "USD",
+      });
       setStatus("done");
       return;
     }

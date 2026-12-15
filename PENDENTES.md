@@ -65,5 +65,12 @@ Pedido do Leonardo: home nova, profissional e focada em conversão. A `main` seg
 - Galeria "Proof is in the finish": último tile agora é a sala (living-room); banco de carro foi para o lightbox.
 - Letreiro do hero: só Recurring Cleaning, Commercial Cleaning, Airbnb Turnovers, Auto Detailing + cidades.
 - Quiz: etapa de endereço completo (street, city, state, zip). No Jobber cria/reaproveita a Property e liga ao Request (`ensureProperty` em src/lib/jobber.ts).
-- Falta: confirmar com um pedido real que a Property aparece no Request do Jobber.
+- ✅ Teste "TESTE Bot" (15/12): Request + Property no Jobber, push no app do Leo e e-mail chegaram. Leo apaga o TESTE Bot no Jobber.
 - Trocar credenciais (GitHub, Vercel, Jobber Client Secret, Resend) — prioridade.
+
+## 15/12/2026 — avisos de lead, GTM, SEO e DNS
+- **Avisos de lead sem GHL:** o 9757 (GHL) só mandava SMS de alerta ao Leo (~190 de 200 SMS no export; chat do site teve 4 conversas em 8 meses). Agora o alerta é o push do app do Jobber + e-mail do site — testado e funcionando. Pode cancelar o GHL depois da virada do DNS.
+- **5446** é o número da empresa (chip T-Mobile com o Leo). Bot de SMS fica para depois: caminho grátis = chip num Android + app SMS Gateway for Android (sem A2P); caminho oficial = portar para Telnyx + A2P Low Volume (~US$ 20 + ~US$ 2/mês). Precisa saber se o 5446 está em Android ou iPhone.
+- **GTM** `GTM-M5XL4L5T` instalado (só em produção; `NEXT_PUBLIC_GTM_ID=off` desliga). Evento `booking_submitted` (service, value, USD) no dataLayer quando o quiz é enviado — falta criar no GTM a tag/conversão GA4 para esse evento (conta do Leo).
+- **SEO:** canonical da home, Open Graph (prévia de link) e JSON-LD LocalBusiness na home. Depois da virada: reenviar sitemap no Search Console e checar no Rich Results Test.
+- **DNS (Namecheap):** primeiro adicionar go-details.com e www.go-details.com na Vercel (Settings → Domains); depois trocar só `@` A e `www` CNAME pelos valores que a Vercel mostrar. Não tocar MX/TXT.
