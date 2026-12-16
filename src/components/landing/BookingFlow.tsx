@@ -12,8 +12,11 @@ import {
 } from "@/lib/auto-quiz-pricing";
 import {
   SERVICES,
+  TIME_TO_CONFIRM,
+  WEATHER_NOTE,
   type ServiceId,
   type SlotDay,
+  autoCalendarPaused,
   formatSlot,
   getAvailableSlots,
   getService,
@@ -80,6 +83,7 @@ type Step =
     }
   | { id: string; kind: "vehicle"; title: string; subtitle?: string }
   | { id: string; kind: "slot"; title: string; subtitle?: string }
+  | { id: string; kind: "notice"; title: string; subtitle?: string; body: string }
   | { id: string; kind: "review"; title: string; subtitle?: string };
 
 const money = (n: number) =>
@@ -210,6 +214,15 @@ const SLOT_STEP: Step = {
   subtitle: "Pick a day and an arrival window (Mountain Time).",
 };
 
+// Replaces the calendar for auto detailing during the winter pause.
+const WEATHER_STEP: Step = {
+  id: "weather",
+  kind: "notice",
+  title: "We'll call you to pick the day.",
+  subtitle: "No need to choose a time right now.",
+  body: WEATHER_NOTE,
+};
+
 const WALKTHROUGH_SLOT_STEP: Step = {
   ...SLOT_STEP,
   title: "When would you like us to stop by for your complimentary walkthrough?",
@@ -235,7 +248,7 @@ function stepsFor(service: ServiceId | undefined, typeKnown = false): Step[] {
         EXTRAS_STEP,
         ...tail,
         ADDRESS_STEP,
-        SLOT_STEP,
+        autoCalendarPaused() ? WEATHER_STEP : SLOT_STEP,
         REVIEW_STEP,
       ];
     case "bundle":
@@ -304,6 +317,8 @@ function summary(a: Answers) {
     { label: "Address", value: formatAddress(a) },
   );
   if (a.slot) rows.push({ label: "Preferred time", value: formatSlot(String(a.slot)) });
+  else if (a.service === "auto" && autoCalendarPaused())
+    rows.push({ label: "Preferred time", value: TIME_TO_CONFIRM });
   return rows;
 }
 
@@ -804,6 +819,18 @@ function StepBody({
     return <VehiclePicker answers={answers} set={set} />;
   }
 
+  if (step.kind === "notice") {
+    return (
+      <div className="rounded-2xl border border-gd-yellow/30 bg-gd-yellow/[0.06] p-6 md:p-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gd-yellow">Winter scheduling</p>
+        <p className="mt-3 text-lg leading-relaxed text-white/85 md:text-xl">{step.body}</p>
+        <p className="mt-4 text-sm text-white/55">
+          Send your request and we&rsquo;ll reach out to find a day that works with the weather.
+        </p>
+      </div>
+    );
+  }
+
   if (step.kind === "slot") {
     return <SlotPicker value={String(answers.slot ?? "")} onChange={(v) => set("slot", v)} />;
   }
@@ -927,10 +954,14 @@ function Done({ answers, onClose }: { answers: Answers; onClose: () => void }) {
         <br />
         <span className="font-serif font-normal italic text-gd-yellow">Request received.</span>
       </h2>
-      <p className="mx-auto mt-3 max-w-md text-lg text-white/65">
-        You asked for{" "}
-        <span className="font-semibold text-white">{formatSlot(String(answers.slot))}</span>.
-      </p>
+      {answers.slot ? (
+        <p className="mx-auto mt-3 max-w-md text-lg text-white/65">
+          You asked for{" "}
+          <span className="font-semibold text-white">{formatSlot(String(answers.slot))}</span>.
+        </p>
+      ) : (
+        <p className="mx-auto mt-3 max-w-md text-lg text-white/65">{WEATHER_NOTE}</p>
+      )}
 
       <div className="mx-auto mt-8 max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-5 text-left md:p-6">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/45">What happens next</p>
