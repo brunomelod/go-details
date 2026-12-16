@@ -218,7 +218,7 @@ const SLOT_STEP: Step = {
 const WEATHER_STEP: Step = {
   id: "weather",
   kind: "notice",
-  title: "We'll call you to pick the day.",
+  title: "We\u2019ll reach out to you shortly to pick a date and time.",
   subtitle: "No need to choose a time right now.",
   body: WEATHER_NOTE,
 };
