@@ -1,4 +1,4 @@
-import { formatSlot, getService, type ServiceId } from "@/lib/booking";
+import { autoCalendarPaused, formatPreferredTime, getService, type ServiceId } from "@/lib/booking";
 import { createRequest, ensureProperty, findOrCreateClient, jobberConfigured } from "@/lib/jobber";
 import { emailConfigured, sendBookingEmail } from "@/lib/notify-email";
 
@@ -24,7 +24,9 @@ function parse(body: unknown) {
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
   if (phone.replace(/\D/g, "").length < 7 || !zip) return null;
   if (!street || !city || !state) return null;
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(slot)) return null;
+  // Auto detailing has no calendar while the winter pause is on: no time is sent.
+  const slotOptional = service === "auto" && autoCalendarPaused();
+  if (!(slotOptional && !slot) && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(slot)) return null;
 
   const details: Row[] = Array.isArray(b.details)
     ? b.details
@@ -53,7 +55,7 @@ export async function POST(request: Request) {
   if (!req) return Response.json({ ok: false, error: "invalid_request" }, { status: 400 });
 
   const service = getService(req.service);
-  const when = formatSlot(req.slot);
+  const when = formatPreferredTime(req.slot);
   const title =
     req.service === "auto"
       ? `${service.name} (website)`

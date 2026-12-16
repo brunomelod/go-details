@@ -76,3 +76,7 @@ Pedido do Leonardo: home nova, profissional e focada em conversão. A `main` seg
 - ✅ **DNS virado (15/12/2026):** na Vercel, go-details.com (Production) + www.go-details.com (308 → go-details.com). No Namecheap: `@` A 198.202.211.1 → **216.198.79.1**; `www` CNAME cdn.webflow.com → **d7770643a21f767a.vercel-dns-017.com.** MX (smtp.google.com) e TXT google-site-verification intactos. HTTPS ok nos dois; redirects antigos ok.
 - ✅ Search Console: propriedade de domínio verificada (TXT `google-site-verification=aMlQ…` adicionado no Namecheap em 15/12).
 - Falta: reenviar o sitemap no Search Console; criar a tag do evento `booking_submitted` no GTM; Leo ativar 2FA na Vercel; depois cancelar Webflow e GHL (avisos de lead já não dependem dele). O TXT `_webflow` pode ser apagado depois (inofensivo).
+
+## 16/12/2026 — Auto Detailing sem calendário no inverno
+- A pedido do Leo: no quiz da home, Auto Detailing não mostra calendário até **01/03/2027** (horário de Colorado); volta sozinho nessa data (`AUTO_CALENDAR_PAUSED_UNTIL` em src/lib/booking.ts). No lugar, aviso: "Due to Colorado winter weather, our team will contact you shortly to confirm available days and times." O lead chega no Jobber com "Preferred time: To be confirmed by our team (winter weather)". Bundle, Home e Commercial seguem com calendário.
+- O projeto está em ~/Documents, que sincroniza com o iCloud e "otimiza armazenamento": arquivos do node_modules somem do disco e o dev server/tsc/eslint travam. Mover o projeto para fora de Documents (ex.: ~/Projetos/go-details).

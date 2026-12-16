@@ -128,6 +128,29 @@ export function formatSlot(iso: string) {
   return `${day} at ${formatHour(Number(time.slice(0, 2)))}`;
 }
 
+/**
+ * Auto detailing calendar is paused in winter (Leonardo, 16/12/2026): the
+ * customer sends the request without a time and the team calls to pick a day
+ * that suits the weather. Comes back on its own on this date (Mountain Time).
+ */
+export const AUTO_CALENDAR_PAUSED_UNTIL = "2027-03-01";
+
+export function autoCalendarPaused(now = new Date()) {
+  // en-CA formats as YYYY-MM-DD, so plain string comparison works.
+  const today = now.toLocaleDateString("en-CA", { timeZone: "America/Denver" });
+  return today < AUTO_CALENDAR_PAUSED_UNTIL;
+}
+
+export const WEATHER_NOTE =
+  "Due to Colorado winter weather, our team will contact you shortly to confirm available days and times.";
+
+export const TIME_TO_CONFIRM = "To be confirmed by our team (winter weather)";
+
+/** "Tuesday, December 16 at 10 AM", or the to-be-confirmed text when no slot was picked. */
+export function formatPreferredTime(slot: string) {
+  return slot ? formatSlot(slot) : TIME_TO_CONFIRM;
+}
+
 export type BookingRequest = {
   service: ServiceId;
   name: string;
@@ -171,7 +194,7 @@ export async function submitBooking(
     customerName: req.name,
     customerContact: [req.phone, req.email].filter(Boolean).join(" · "),
     summaryLines: [
-      `Preferred time: ${formatSlot(req.slot)}`,
+      `Preferred time: ${formatPreferredTime(req.slot)}`,
       `Address: ${req.street}, ${req.city}, ${req.state} ${req.zip}`,
       ...req.details.map((d) => `${d.label}: ${d.value}`),
       `SMS consent: ${req.smsConsent ? "yes" : "no"}`,
