@@ -1,0 +1,74 @@
+/**
+ * Server-only: conversation memory for the SMS bot, one entry per sender.
+ *
+ * Uses Upstash Redis (free tier). Connect it from Vercel → Storage →
+ * Upstash for Redis, which sets KV_REST_API_URL / KV_REST_API_TOKEN (or set
+ * UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN by hand). Without them it
+ * falls back to process memory, which is fine for local tests only: on Vercel
+ * each instance would forget the conversation.
+ */
+import { Redis } from "@upstash/redis";
+
+export type Turn = { role: "user" | "assistant"; text: string; at: string };
+
+export type ConversationState = {
+  /** Bot stays quiet until this ISO date (Leo took over, or handed off). */
+  pausedUntil?: string;
+  /** Why it was paused, for the e-mail / logs. */
+  pauseReason?: string;
+  /** Customer texted STOP. */
+  optedOut?: boolean;
+  /** Jobber request already created from this conversation. */
+  jobberRequestUrl?: string;
+  jobberRequestId?: string;
+};
+
+/** Keep the prompt small: the last 40 messages are plenty for a sales chat. */
+const MAX_TURNS = 40;
+/** Forget a conversation 120 days after its last message. */
+const TTL_SECONDS = 60 * 60 * 24 * 120;
+
+const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+const redis = url && token ? new Redis({ url, token }) : null;
+
+export const smsStoreIsPersistent = Boolean(redis);
+
+const memory = new Map<string, unknown>();
+
+async function get<T>(key: string): Promise<T | null> {
+  if (redis) return (await redis.get<T>(key)) ?? null;
+  return (memory.get(key) as T | undefined) ?? null;
+}
+
+async function set(key: string, value: unknown) {
+  if (redis) await redis.set(key, value, { ex: TTL_SECONDS });
+  else memory.set(key, value);
+}
+
+const historyKey = (id: string) => `sms:history:${id}`;
+const stateKey = (id: string) => `sms:state:${id}`;
+
+export async function getHistory(id: string): Promise<Turn[]> {
+  return (await get<Turn[]>(historyKey(id))) ?? [];
+}
+
+export async function appendTurns(id: string, turns: Turn[]) {
+  const history = await getHistory(id);
+  await set(historyKey(id), [...history, ...turns].slice(-MAX_TURNS));
+}
+
+export async function getState(id: string): Promise<ConversationState> {
+  return (await get<ConversationState>(stateKey(id))) ?? {};
+}
+
+export async function updateState(id: string, patch: Partial<ConversationState>) {
+  const state = await getState(id);
+  const next = { ...state, ...patch };
+  await set(stateKey(id), next);
+  return next;
+}
+
+export function isPaused(state: ConversationState, now = new Date()) {
+  return Boolean(state.optedOut || (state.pausedUntil && new Date(state.pausedUntil) > now));
+}

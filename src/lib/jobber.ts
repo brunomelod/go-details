@@ -120,26 +120,37 @@ const toJobberAddress = (a: Address) => ({
   country: "United States",
 });
 
-/** Finds a client by exact e-mail match, or creates one. Returns the client id. */
+const digits = (v: string) => v.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+
+/**
+ * Finds a client by exact e-mail match (or, with no e-mail, by phone number),
+ * or creates one. Returns the client id. E-mail and address are optional for
+ * leads that come in by text message.
+ */
 export async function findOrCreateClient(input: {
   name: string;
-  email: string;
+  email?: string;
   phone: string;
-  address: Address;
+  address?: Address;
 }): Promise<{ id: string; created: boolean }> {
-  const email = input.email.trim().toLowerCase();
+  const email = (input.email ?? "").trim().toLowerCase();
+  const phone = digits(input.phone);
 
   try {
     const found = await jobberGql<{
-      clients: { nodes: { id: string; emails: { address: string }[] }[] };
+      clients: {
+        nodes: { id: string; emails: { address: string }[]; phones: { number: string }[] }[];
+      };
     }>(
       `query FindClient($q: String!) {
-        clients(searchTerm: $q, first: 10) { nodes { id emails { address } } }
+        clients(searchTerm: $q, first: 10) { nodes { id emails { address } phones { number } } }
       }`,
-      { q: email },
+      { q: email || phone },
     );
     const match = found.clients.nodes.find((c) =>
-      c.emails.some((e) => e.address.trim().toLowerCase() === email),
+      email
+        ? c.emails.some((e) => e.address.trim().toLowerCase() === email)
+        : phone.length >= 10 && c.phones.some((p) => digits(p.number) === phone),
     );
     if (match) return { id: match.id, created: false };
   } catch (err) {
@@ -158,9 +169,9 @@ export async function findOrCreateClient(input: {
       input: {
         firstName,
         lastName,
-        emails: [{ description: "MAIN", primary: true, address: input.email.trim() }],
+        ...(email ? { emails: [{ description: "MAIN", primary: true, address: email }] } : {}),
         phones: [{ description: "MAIN", primary: true, number: input.phone.trim() }],
-        billingAddress: toJobberAddress(input.address),
+        ...(input.address ? { billingAddress: toJobberAddress(input.address) } : {}),
       },
     },
   );

@@ -1,0 +1,103 @@
+/**
+ * SMS bot endpoint for the iPhone Shortcuts automation on the business phone.
+ * Guide: docs/BOT-SMS-ATALHO.md
+ *
+ * POST, JSON body, header "Authorization: Bearer <SMS_SHORTCUT_SECRET>":
+ *   { "from": "<sender>", "text": "<message>" }   → reply as plain text ("" = send nothing)
+ *   { "action": "pause", "from": "<sender>", "hours": 24 } → bot quiet in that thread
+ *   { "action": "resume", "from": "<sender>" }    → bot answers that thread again
+ */
+import { timingSafeEqual } from "node:crypto";
+import { replyToText } from "@/lib/sms-bot";
+import { getState, isPaused, smsStoreIsPersistent, updateState } from "@/lib/sms-store";
+
+export const maxDuration = 60;
+
+const OPT_OUT = /^\s*(stop|stopall|unsubscribe|cancel|end|quit)\s*[.!]*\s*$/i;
+const OPT_IN = /^\s*(start|unstop)\s*[.!]*\s*$/i;
+
+const text = (body: string, status = 200) =>
+  new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+
+function authorized(request: Request, body: Record<string, unknown>) {
+  const secret = process.env.SMS_SHORTCUT_SECRET;
+  if (!secret || secret.length < 16) return false;
+  const header = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const given = header || (typeof body.key === "string" ? body.key : "");
+  const a = Buffer.from(given);
+  const b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** "+1 (970) 555-0100" → "+19705550100"; a contact name → "contact:jane doe". */
+function conversationId(from: string) {
+  const digits = from.replace(/\D/g, "");
+  if (digits.length >= 7 && !/[a-z]/i.test(from.replace(/^tel:/i, ""))) {
+    if (digits.length === 10) return `+1${digits}`;
+    return `+${digits}`;
+  }
+  return `contact:${from.trim().toLowerCase().replace(/\s+/g, " ")}`;
+}
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+export async function GET() {
+  return Response.json({
+    ok: true,
+    configured: {
+      secret: Boolean(process.env.SMS_SHORTCUT_SECRET),
+      openai: Boolean(process.env.OPENAI_API_KEY),
+      memory: smsStoreIsPersistent ? "redis" : "in-memory (not for production)",
+    },
+  });
+}
+
+export async function POST(request: Request) {
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return text("invalid_json", 400);
+  }
+  if (!body || typeof body !== "object") return text("invalid_json", 400);
+  if (!authorized(request, body)) return text("unauthorized", 401);
+
+  const from = str(body.from, 120);
+  const message = str(body.text, 2000);
+  const action = str(body.action, 20).toLowerCase();
+  if (!from) return text("missing_from", 400);
+  const id = conversationId(from);
+
+  if (action === "pause") {
+    const hours = Math.min(Math.max(Number(body.hours) || 24, 1), 24 * 30);
+    const until = new Date(Date.now() + hours * 3600_000).toISOString();
+    await updateState(id, { pausedUntil: until, pauseReason: "Leo took over" });
+    return text(`Bot paused for ${from} for ${hours} h.`);
+  }
+  if (action === "resume") {
+    await updateState(id, { pausedUntil: undefined, pauseReason: undefined, optedOut: false });
+    return text(`Bot answering ${from} again.`);
+  }
+  if (action) return text("unknown_action", 400);
+
+  if (!message) return text("");
+
+  if (OPT_OUT.test(message)) {
+    await updateState(id, { optedOut: true });
+    return text("");
+  }
+  const state = await getState(id);
+  if (state.optedOut && OPT_IN.test(message)) {
+    await updateState(id, { optedOut: false });
+  } else if (isPaused(state)) {
+    return text("");
+  }
+
+  try {
+    return text(await replyToText(id, from, message));
+  } catch (err) {
+    // Never text the customer an error; Leo still has the message on his phone.
+    console.error("[sms-shortcut] bot failed", err);
+    return text("");
+  }
+}
