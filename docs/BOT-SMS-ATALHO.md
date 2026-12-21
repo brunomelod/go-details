@@ -57,7 +57,17 @@ Quando o Leo quiser responder alguém ele mesmo, pausa o bot naquele número:
 2. **Get Contents of URL**: mesma URL, POST, mesmo header; JSON: `action` = `pause`, `from` = o contato/número escolhido (do jeito que aparece no Mensagens), `hours` = `24` (Number).
 3. **Show Result** (mostra "Bot paused for …").
 
-Para devolver ao bot, outro atalho igual com `action` = `resume`. O bot também se pausa sozinho por 72 h quando passa a conversa pro Leo (reclamação, comercial grande, pedido de falar com uma pessoa), e manda e-mail avisando.
+Para devolver ao bot, outro atalho igual com `action` = `resume`.
+
+### Bot OFF / Bot ON (todos os clientes de uma vez)
+
+Dois atalhos na Tela de Início, sem digitar número:
+
+- **Bot OFF**: **Get Contents of URL** (mesma URL, POST, mesmo header `Authorization`), JSON com um campo só: `action` = `off` → **Show Result**. O bot fica quieto com todo mundo até ligar de novo. Para desligar só por um tempo, acrescente `hours` (Number), ex.: `8`.
+- **Bot ON**: igual, com `action` = `on`.
+- (Opcional) **Status do bot**: igual, com `action` = `status` → mostra "Bot is ON" ou "Bot is OFF until …".
+
+Para pôr na Tela de Início: abra o atalho → botão de compartilhar → **Add to Home Screen**. O bot também se pausa sozinho por 72 h quando passa a conversa pro Leo (reclamação, comercial grande, pedido de falar com uma pessoa), e manda e-mail avisando.
 
 ## O que o bot faz e não faz
 

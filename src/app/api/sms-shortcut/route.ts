@@ -70,6 +70,12 @@ function flatten(v: unknown): string {
 }
 const str = (v: unknown, max: number) => flatten(v).trim().slice(0, max);
 
+/** State key for the switch that turns the bot off for every conversation. */
+const GLOBAL = "global:all";
+
+const mountain = (d: Date) =>
+  d.toLocaleString("en-US", { timeZone: "America/Denver", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
 /** Shape of a rejected body for the logs: keys and value types, never the content. */
 const shape = (body: Record<string, unknown>) =>
   Object.entries(body).map(([k, v]) => `${k}:${Array.isArray(v) ? "array" : typeof v}`).join(" ");
@@ -100,11 +106,34 @@ export async function POST(request: Request) {
     }
   }
   if (!body || typeof body !== "object") return text("invalid_json", 400);
+  // Keys typed on the iPhone can carry a stray space or capital ("from ", "Text").
+  body = Object.fromEntries(Object.entries(body).map(([k, v]) => [k.trim().toLowerCase(), v]));
   if (!authorized(request, body)) return text("unauthorized", 401);
 
   const from = str(body.from, 120);
   const message = str(body.text, 2000);
-  const action = str(body.action, 20).toLowerCase();
+  const action = str(body.action, 20).toLowerCase().replace(/[\s-]+/g, "_");
+
+  // One switch for every conversation: Leo's "Bot OFF" / "Bot ON" buttons.
+  if (["off", "bot_off", "pause_all"].includes(action)) {
+    const hours = Number(body.hours) > 0 ? Math.min(Number(body.hours), 24 * 30) : 24 * 30;
+    const until = new Date(Date.now() + hours * 3600_000);
+    await updateState(GLOBAL, { pausedUntil: until.toISOString(), pauseReason: "Leo turned the bot off" });
+    return text(
+      Number(body.hours) > 0
+        ? `Bot OFF for everyone for ${hours} h (until ${mountain(until)}).`
+        : "Bot OFF for everyone until you turn it back on.",
+    );
+  }
+  if (["on", "bot_on", "resume_all"].includes(action)) {
+    await updateState(GLOBAL, { pausedUntil: undefined, pauseReason: undefined });
+    return text("Bot ON: answering texts again.");
+  }
+  if (action === "status") {
+    const g = await getState(GLOBAL);
+    return text(isPaused(g) ? `Bot is OFF until ${mountain(new Date(g.pausedUntil!))}.` : "Bot is ON.");
+  }
+
   if (!from) {
     console.warn("sms-shortcut: missing from", request.headers.get("content-type"), shape(body));
     return text("missing_from", 400);
@@ -129,6 +158,8 @@ export async function POST(request: Request) {
   // times within a second. Answer only the first copy.
   const fingerprint = createHash("sha256").update(`${id}\n${message}`).digest("hex").slice(0, 32);
   if (!(await claimOnce(fingerprint, 120))) return text("");
+
+  if (isPaused(await getState(GLOBAL))) return text("");
 
   if (OPT_OUT.test(message)) {
     await updateState(id, { optedOut: true });
