@@ -15,6 +15,7 @@ export function PublicChatLoader() {
   if (
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/login") ||
+    pathname.startsWith("/bot") ||
     pathname.startsWith("/quiz")
   ) {
     return null;
