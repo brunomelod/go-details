@@ -7,22 +7,33 @@
  *   { "action": "pause", "from": "<sender>", "hours": 24 } → bot quiet in that thread
  *   { "action": "resume", "from": "<sender>" }    → bot answers that thread again
  */
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { replyToText } from "@/lib/sms-bot";
-import { getState, isPaused, smsStoreIsPersistent, updateState } from "@/lib/sms-store";
+import { claimOnce, getState, isPaused, smsStoreIsPersistent, updateState } from "@/lib/sms-store";
 
 export const maxDuration = 60;
 
 const OPT_OUT = /^\s*(stop|stopall|unsubscribe|cancel|end|quit)\s*[.!]*\s*$/i;
 const OPT_IN = /^\s*(start|unstop)\s*[.!]*\s*$/i;
 
+/**
+ * The shortcut texts back whatever body it gets, so errors keep their status
+ * code but always have an EMPTY body: a customer must never receive "unauthorized".
+ */
 const text = (body: string, status = 200) =>
-  new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  new Response(status === 200 ? body : "", {
+    status,
+    headers: { "Content-Type": "text/plain; charset=utf-8", ...(status === 200 ? {} : { "X-Error": body }) },
+  });
+
+/** Tolerates a value pasted with spaces/newlines or with the "NAME=" prefix. */
+const configuredSecret = () =>
+  (process.env.SMS_SHORTCUT_SECRET ?? "").trim().replace(/^SMS_SHORTCUT_SECRET\s*=\s*/, "").trim();
 
 function authorized(request: Request, body: Record<string, unknown>) {
-  const secret = process.env.SMS_SHORTCUT_SECRET;
-  if (!secret || secret.length < 16) return false;
-  const header = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const secret = configuredSecret();
+  if (secret.length < 16) return false;
+  const header = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ?? "";
   const given = header || (typeof body.key === "string" ? body.key : "");
   const a = Buffer.from(given);
   const b = Buffer.from(secret);
@@ -45,7 +56,7 @@ export async function GET() {
   return Response.json({
     ok: true,
     configured: {
-      secret: Boolean(process.env.SMS_SHORTCUT_SECRET),
+      secret: configuredSecret().length >= 16,
       openai: Boolean(process.env.OPENAI_API_KEY),
       memory: smsStoreIsPersistent ? "redis" : "in-memory (not for production)",
     },
@@ -81,6 +92,11 @@ export async function POST(request: Request) {
   if (action) return text("unknown_action", 400);
 
   if (!message) return text("");
+
+  // One automation per vowel on the iPhone: the same text arrives several
+  // times within a second. Answer only the first copy.
+  const fingerprint = createHash("sha256").update(`${id}\n${message}`).digest("hex").slice(0, 32);
+  if (!(await claimOnce(fingerprint, 120))) return text("");
 
   if (OPT_OUT.test(message)) {
     await updateState(id, { optedOut: true });
