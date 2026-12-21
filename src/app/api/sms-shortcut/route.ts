@@ -9,7 +9,16 @@
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { replyToText } from "@/lib/sms-bot";
-import { claimOnce, getState, isPaused, smsStoreIsPersistent, updateState } from "@/lib/sms-store";
+import {
+  claimOnce,
+  getBotSwitch,
+  getState,
+  isPaused,
+  smsStoreIsPersistent,
+  turnBotOff,
+  turnBotOn,
+  updateState,
+} from "@/lib/sms-store";
 
 export const maxDuration = 60;
 
@@ -70,9 +79,6 @@ function flatten(v: unknown): string {
 }
 const str = (v: unknown, max: number) => flatten(v).trim().slice(0, max);
 
-/** State key for the switch that turns the bot off for every conversation. */
-const GLOBAL = "global:all";
-
 const mountain = (d: Date) =>
   d.toLocaleString("en-US", { timeZone: "America/Denver", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -116,22 +122,17 @@ export async function POST(request: Request) {
 
   // One switch for every conversation: Leo's "Bot OFF" / "Bot ON" buttons.
   if (["off", "bot_off", "pause_all"].includes(action)) {
-    const hours = Number(body.hours) > 0 ? Math.min(Number(body.hours), 24 * 30) : 24 * 30;
-    const until = new Date(Date.now() + hours * 3600_000);
-    await updateState(GLOBAL, { pausedUntil: until.toISOString(), pauseReason: "Leo turned the bot off" });
-    return text(
-      Number(body.hours) > 0
-        ? `Bot OFF for everyone for ${hours} h (until ${mountain(until)}).`
-        : "Bot OFF for everyone until you turn it back on.",
-    );
+    const hours = Number(body.hours) > 0 ? Number(body.hours) : undefined;
+    const until = await turnBotOff(hours);
+    return text(hours ? `Bot OFF for everyone until ${mountain(until)}.` : "Bot OFF for everyone until you turn it back on.");
   }
   if (["on", "bot_on", "resume_all"].includes(action)) {
-    await updateState(GLOBAL, { pausedUntil: undefined, pauseReason: undefined });
+    await turnBotOn();
     return text("Bot ON: answering texts again.");
   }
   if (action === "status") {
-    const g = await getState(GLOBAL);
-    return text(isPaused(g) ? `Bot is OFF until ${mountain(new Date(g.pausedUntil!))}.` : "Bot is ON.");
+    const sw = await getBotSwitch();
+    return text(sw.on ? "Bot is ON." : `Bot is OFF until ${mountain(sw.until!)}.`);
   }
 
   if (!from) {
@@ -159,7 +160,7 @@ export async function POST(request: Request) {
   const fingerprint = createHash("sha256").update(`${id}\n${message}`).digest("hex").slice(0, 32);
   if (!(await claimOnce(fingerprint, 120))) return text("");
 
-  if (isPaused(await getState(GLOBAL))) return text("");
+  if (!(await getBotSwitch()).on) return text("");
 
   if (OPT_OUT.test(message)) {
     await updateState(id, { optedOut: true });

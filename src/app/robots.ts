@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       // Internal demo inbox, not for search engines.
-      disallow: ["/dashboard", "/login"],
+      disallow: ["/dashboard", "/login", "/bot"],
     },
     sitemap: `${siteInfo.url}/sitemap.xml`,
   };

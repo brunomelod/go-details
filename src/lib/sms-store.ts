@@ -34,7 +34,10 @@ const redis = url && token ? new Redis({ url, token }) : null;
 
 export const smsStoreIsPersistent = Boolean(redis);
 
-const memory = new Map<string, unknown>();
+// Shared through globalThis so pages, server actions and route handlers (bundled
+// separately in dev) see the same local memory.
+const g = globalThis as typeof globalThis & { __smsMemory?: Map<string, unknown> };
+const memory = (g.__smsMemory ??= new Map<string, unknown>());
 
 async function get<T>(key: string): Promise<T | null> {
   if (redis) return (await redis.get<T>(key)) ?? null;
@@ -88,4 +91,28 @@ export async function claimOnce(key: string, seconds: number): Promise<boolean> 
   if (until && until > now) return false;
   claims.set(k, now + seconds * 1000);
   return true;
+}
+
+/** State key for the switch that turns the bot off for every conversation. */
+const BOT_SWITCH = "global:all";
+
+export type BotSwitch = { on: boolean; until?: Date };
+
+/** Whether the bot answers texts at all (Leo's Bot ON / Bot OFF). */
+export async function getBotSwitch(now = new Date()): Promise<BotSwitch> {
+  const state = await getState(BOT_SWITCH);
+  if (!isPaused(state, now)) return { on: true };
+  return { on: false, until: new Date(state.pausedUntil!) };
+}
+
+/** Bot OFF for everyone, for `hours` or (default) 30 days, i.e. until turned back on. */
+export async function turnBotOff(hours?: number) {
+  const h = hours && hours > 0 ? Math.min(hours, 24 * 30) : 24 * 30;
+  const until = new Date(Date.now() + h * 3600_000);
+  await updateState(BOT_SWITCH, { pausedUntil: until.toISOString(), pauseReason: "Leo turned the bot off" });
+  return until;
+}
+
+export async function turnBotOn() {
+  await updateState(BOT_SWITCH, { pausedUntil: undefined, pauseReason: undefined });
 }
