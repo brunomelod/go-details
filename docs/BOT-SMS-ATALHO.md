@@ -61,7 +61,7 @@ Para devolver ao bot, outro atalho igual com `action` = `resume`.
 
 ### Página go-details.com/bot (o jeito mais fácil)
 
-Abra **go-details.com/bot** no iPhone, cole a senha do bot uma vez (a mesma do atalho, com ou sem `Bearer`) e toque em **Sign in**. O celular lembra o login por 1 ano. A página mostra **ON** (verde) ou **OFF** (vermelho) e tem os botões **Turn bot OFF** (até ligar de novo), **2 h / 4 h / 8 h** (volta sozinho) e **Turn bot ON**. Para ficar como app: Compartilhar → **Add to Home Screen**. Se a senha do bot for trocada, é preciso entrar de novo.
+Abra **go-details.com/bot** no iPhone, cole a senha do bot uma vez (a mesma do atalho, com ou sem `Bearer`) e toque em **Sign in**. O celular lembra o login por 1 ano. A página mostra **ON** (verde) ou **OFF** (vermelho) e tem os botões **Turn bot OFF** (até ligar de novo), **2 h / 4 h / 8 h** (volta sozinho) e **Turn bot ON**. Em **Reply after** dá para escolher quanto o bot espera antes de responder: **Now**, **15 s**, **30 s** ou **45 s** (no máximo ~45 s, porque o atalho do iPhone desiste depois de ~1 minuto). Para ficar como app: Compartilhar → **Add to Home Screen**. Se a senha do bot for trocada, é preciso entrar de novo.
 
 ### Bot OFF / Bot ON (todos os clientes de uma vez)
 

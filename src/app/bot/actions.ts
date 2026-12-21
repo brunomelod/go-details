@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { BOT_ADMIN_COOKIE, BOT_ADMIN_MAX_AGE, adminToken, passwordMatches, tokenValid } from "@/lib/bot-admin";
-import { turnBotOff, turnBotOn } from "@/lib/sms-store";
+import { setReplyDelay, turnBotOff, turnBotOn } from "@/lib/sms-store";
 
 export type LoginState = { error?: string };
 
@@ -31,5 +31,11 @@ export async function setBot(form: FormData) {
     const hours = Number(form.get("hours"));
     await turnBotOff(hours > 0 ? hours : undefined);
   }
+  revalidatePath("/bot");
+}
+
+export async function setDelay(form: FormData) {
+  await requireAdmin();
+  await setReplyDelay(Number(form.get("seconds")));
   revalidatePath("/bot");
 }

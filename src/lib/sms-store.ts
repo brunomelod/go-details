@@ -116,3 +116,22 @@ export async function turnBotOff(hours?: number) {
 export async function turnBotOn() {
   await updateState(BOT_SWITCH, { pausedUntil: undefined, pauseReason: undefined });
 }
+
+/** Seconds Leo can choose to wait before the bot's reply goes out. */
+export const REPLY_DELAYS = [0, 15, 30, 45] as const;
+export type ReplyDelay = (typeof REPLY_DELAYS)[number];
+
+const replyDelayKey = "sms:settings:reply-delay";
+
+/** How long the bot waits before answering, so replies don't look instant. */
+export async function getReplyDelay(): Promise<ReplyDelay> {
+  const v = Number(redis ? await redis.get(replyDelayKey) : memory.get(replyDelayKey));
+  return (REPLY_DELAYS as readonly number[]).includes(v) ? (v as ReplyDelay) : 0;
+}
+
+export async function setReplyDelay(seconds: number) {
+  const v = (REPLY_DELAYS as readonly number[]).includes(seconds) ? seconds : 0;
+  // A setting, not a conversation: no expiry.
+  if (redis) await redis.set(replyDelayKey, v);
+  else memory.set(replyDelayKey, v);
+}

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { BOT_ADMIN_COOKIE, tokenValid } from "@/lib/bot-admin";
-import { getBotSwitch } from "@/lib/sms-store";
-import { setBot } from "./actions";
+import { REPLY_DELAYS, getBotSwitch, getReplyDelay } from "@/lib/sms-store";
+import { setBot, setDelay } from "./actions";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = {
@@ -37,7 +37,7 @@ export default async function BotPage() {
 }
 
 async function Switch() {
-  const sw = await getBotSwitch();
+  const [sw, delay] = await Promise.all([getBotSwitch(), getReplyDelay()]);
   return (
     <>
       <div
@@ -86,6 +86,28 @@ async function Switch() {
           </button>
         </form>
       )}
+
+      <section className="flex w-full flex-col gap-2 border-t border-border pt-5">
+        <h2 className="text-center text-sm font-semibold">Reply after</h2>
+        <p className="text-center text-xs text-muted">
+          Wait before the bot answers, so replies don&apos;t look instant.
+        </p>
+        <div className="grid grid-cols-4 gap-2">
+          {REPLY_DELAYS.map((s) => (
+            <form key={s} action={setDelay}>
+              <input type="hidden" name="seconds" value={s} />
+              <button
+                aria-pressed={delay === s}
+                className={`w-full rounded-xl border px-1 py-3 text-sm font-semibold ${
+                  delay === s ? "border-accent bg-accent text-accent-fg" : "border-border bg-card"
+                }`}
+              >
+                {s === 0 ? "Now" : `${s} s`}
+              </button>
+            </form>
+          ))}
+        </div>
+      </section>
 
       <p className="text-center text-xs text-muted">
         Tip: add this page to the Home Screen (Share → Add to Home Screen).
