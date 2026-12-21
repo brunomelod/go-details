@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { BOT_ADMIN_COOKIE, tokenValid } from "@/lib/bot-admin";
-import { REPLY_DELAYS, getBotSwitch, getReplyDelay } from "@/lib/sms-store";
-import { setBot, setDelay } from "./actions";
+import { REPLY_DELAYS, getBotSwitch, getReplyDelay, listConversations } from "@/lib/sms-store";
+import { forget, setBot, setDelay } from "./actions";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = {
@@ -19,6 +19,14 @@ const mountain = (d: Date) =>
     hour: "numeric",
     minute: "2-digit",
   });
+
+/** "+19705550100" → "(970) 555-0100"; "contact:jane" → "Jane (contact)". */
+function label(id: string) {
+  const m = id.match(/^\+1(\d{3})(\d{3})(\d{4})$/);
+  if (m) return `(${m[1]}) ${m[2]}-${m[3]}`;
+  if (id.startsWith("contact:")) return `${id.slice(8)} (contact)`;
+  return id;
+}
 
 /** Off "until you turn it back on" is stored as 30 days; don't show that date. */
 const looksIndefinite = (until: Date) => until.getTime() - Date.now() > 29 * 24 * 3600_000;
@@ -37,7 +45,7 @@ export default async function BotPage() {
 }
 
 async function Switch() {
-  const [sw, delay] = await Promise.all([getBotSwitch(), getReplyDelay()]);
+  const [sw, delay, conversations] = await Promise.all([getBotSwitch(), getReplyDelay(), listConversations(15)]);
   return (
     <>
       <div
@@ -107,6 +115,36 @@ async function Switch() {
             </form>
           ))}
         </div>
+      </section>
+
+      <section className="flex w-full flex-col gap-2 border-t border-border pt-5">
+        <h2 className="text-center text-sm font-semibold">Recent conversations</h2>
+        <p className="text-center text-xs text-muted">
+          Forget wipes what the bot remembers about that number, so the next text starts fresh.
+        </p>
+        {conversations.length === 0 ? (
+          <p className="text-center text-sm text-muted">No conversations yet.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {conversations.map((c) => (
+              <li key={c.id} className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{label(c.id)}</p>
+                  <p className="truncate text-xs text-muted">
+                    {c.last ? `${mountain(new Date(c.last.at))} · ` : ""}
+                    {c.lastCustomer?.text ?? "—"}
+                  </p>
+                </div>
+                <form action={forget}>
+                  <input type="hidden" name="id" value={c.id} />
+                  <button className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-red-500">
+                    Forget
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <p className="text-center text-xs text-muted">

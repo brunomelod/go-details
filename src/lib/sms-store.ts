@@ -135,3 +135,44 @@ export async function setReplyDelay(seconds: number) {
   if (redis) await redis.set(replyDelayKey, v);
   else memory.set(replyDelayKey, v);
 }
+
+export type ConversationSummary = { id: string; messages: number; last?: Turn; lastCustomer?: Turn };
+
+/** Most recent conversations first, for the /bot page. */
+export async function listConversations(limit = 20): Promise<ConversationSummary[]> {
+  const prefix = historyKey("");
+  let ids: string[] = [];
+  if (redis) {
+    let cursor: string | number = "0";
+    do {
+      const [next, keys]: [string, string[]] = await redis.scan(cursor, { match: `${prefix}*`, count: 200 });
+      ids.push(...keys.map((k) => k.slice(prefix.length)));
+      cursor = next;
+    } while (cursor !== "0" && ids.length < 2000);
+  } else {
+    ids = [...memory.keys()].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
+  }
+  const summaries = await Promise.all(
+    ids.map(async (id) => {
+      const history = await getHistory(id);
+      return {
+        id,
+        messages: history.length,
+        last: history.at(-1),
+        lastCustomer: history.findLast((t) => t.role === "user"),
+      };
+    }),
+  );
+  return summaries
+    .sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? ""))
+    .slice(0, limit);
+}
+
+/** Wipes a conversation's memory and state: the next text starts from zero. */
+export async function forgetConversation(id: string) {
+  if (redis) await redis.del(historyKey(id), stateKey(id));
+  else {
+    memory.delete(historyKey(id));
+    memory.delete(stateKey(id));
+  }
+}
