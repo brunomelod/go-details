@@ -28,7 +28,9 @@ Depois do deploy, `GET https://go-details.com/api/sms-shortcut` mostra se está 
 ## 2. Automação no iPhone do Leo
 
 **Shortcuts → Automation → + → Message**
-- **Sender:** Any Sender · **Message Contains:** vazio · **Run Immediately** → Next → **Create New Shortcut**.
+- **Sender:** Any Sender · **Message Contains:** `a` · **Run Immediately** → Next → **Create New Shortcut**.
+
+> O iOS não deixa salvar Any Sender com Message Contains vazio (o Next não faz nada). Por isso são **5 automações iguais**, uma por vogal: `a`, `e`, `i`, `o`, `u`. Monte a primeira completa e duplique (segurar a automação → Duplicate), trocando só a letra. Uma mensagem com várias vogais dispara várias automações ao mesmo tempo; o site responde só a primeira cópia (mesmo número + mesmo texto em 2 minutos) e as outras voltam vazias, então o cliente recebe uma resposta só.
 
 Ações, nesta ordem (a primeira, "Receive messages as input", já vem pronta):
 

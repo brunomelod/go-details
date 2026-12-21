@@ -7,9 +7,9 @@
  *   { "action": "pause", "from": "<sender>", "hours": 24 } → bot quiet in that thread
  *   { "action": "resume", "from": "<sender>" }    → bot answers that thread again
  */
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { replyToText } from "@/lib/sms-bot";
-import { getState, isPaused, smsStoreIsPersistent, updateState } from "@/lib/sms-store";
+import { claimOnce, getState, isPaused, smsStoreIsPersistent, updateState } from "@/lib/sms-store";
 
 export const maxDuration = 60;
 
@@ -81,6 +81,11 @@ export async function POST(request: Request) {
   if (action) return text("unknown_action", 400);
 
   if (!message) return text("");
+
+  // One automation per vowel on the iPhone: the same text arrives several
+  // times within a second. Answer only the first copy.
+  const fingerprint = createHash("sha256").update(`${id}\n${message}`).digest("hex").slice(0, 32);
+  if (!(await claimOnce(fingerprint, 120))) return text("");
 
   if (OPT_OUT.test(message)) {
     await updateState(id, { optedOut: true });

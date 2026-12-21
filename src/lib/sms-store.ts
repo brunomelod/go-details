@@ -72,3 +72,20 @@ export async function updateState(id: string, patch: Partial<ConversationState>)
 export function isPaused(state: ConversationState, now = new Date()) {
   return Boolean(state.optedOut || (state.pausedUntil && new Date(state.pausedUntil) > now));
 }
+
+const claims = new Map<string, number>();
+
+/**
+ * True only for the first caller with this key within `seconds`. The iPhone
+ * runs one automation per vowel, so a single text can arrive several times at
+ * once; only the first copy gets an answer.
+ */
+export async function claimOnce(key: string, seconds: number): Promise<boolean> {
+  const k = `sms:once:${key}`;
+  if (redis) return (await redis.set(k, 1, { nx: true, ex: seconds })) === "OK";
+  const now = Date.now();
+  const until = claims.get(k);
+  if (until && until > now) return false;
+  claims.set(k, now + seconds * 1000);
+  return true;
+}
