@@ -12,6 +12,7 @@ import { replyToText } from "@/lib/sms-bot";
 import {
   claimOnce,
   getBotSwitch,
+  getReplyDelay,
   getState,
   isPaused,
   smsStoreIsPersistent,
@@ -174,7 +175,13 @@ export async function POST(request: Request) {
   }
 
   try {
-    return text(await replyToText(id, from, message));
+    const started = Date.now();
+    const [reply, delay] = await Promise.all([replyToText(id, from, message), getReplyDelay()]);
+    // Leo's "reply after" setting on /bot. The shortcut waits for this
+    // response, so the whole request must stay under its ~60 s timeout.
+    const wait = Math.min(delay * 1000, 50_000) - (Date.now() - started);
+    if (reply && wait > 0) await new Promise((r) => setTimeout(r, wait));
+    return text(reply);
   } catch (err) {
     // Never text the customer an error; Leo still has the message on his phone.
     console.error("[sms-shortcut] bot failed", err);
