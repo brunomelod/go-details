@@ -75,8 +75,8 @@ Para pôr na Tela de Início: abra o atalho → botão de compartilhar → **Add
 
 ## O que o bot faz e não faz
 
-- Responde em inglês (ou na língua do cliente), curto, como SMS; se apresenta como assistente virtual da Go Details na primeira mensagem.
-- Dá preço na hora pela tabela do site (auto detailing por pacote e veículo; limpeza por bloco de horas) e puxa para o recorrente.
+- Segue o guia **"Rachel AI Communication Guidelines" v1.3** do Leo: se apresenta como **Rachel, virtual Office Coordinator** na primeira mensagem (e confirma que é automática se perguntarem); responde na língua do cliente, caloroso, 1 a 3 perguntas por mensagem; nunca fala "before tax" nem preço por hora.
+- Detailing: entende serviço, carro e estado (e se foi detalhado nos últimos 12 meses) antes do preço; dá o preço **"a partir de"** e explica a inspeção no local. Limpeza residencial e comercial: puxa para o recorrente e marca uma **visita grátis (walkthrough)** para o orçamento.
 - Não confirma horário: coleta a preferência e diz que a equipe confirma.
 - Com nome + serviço + endereço, cria cliente e Request no Jobber (uma vez por conversa) e manda e-mail pro Leo.
 - Fica quieto com mensagens pessoais, spam, códigos e "ok/obrigado" no fim da conversa.
