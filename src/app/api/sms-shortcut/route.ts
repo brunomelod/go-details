@@ -50,7 +50,29 @@ function conversationId(from: string) {
   return `contact:${from.trim().toLowerCase().replace(/\s+/g, " ")}`;
 }
 
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+/**
+ * Shortcuts may send a variable as a string, a number, a list or a dictionary
+ * (a contact), so flatten whatever arrives into plain text.
+ */
+function flatten(v: unknown): string {
+  if (typeof v === "string") return v;
+  if (typeof v === "number") return String(v);
+  if (Array.isArray(v)) return v.map(flatten).filter(Boolean).join(", ");
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    for (const k of ["phoneNumber", "phone", "number", "value", "address", "email", "name", "text", "content"]) {
+      const f = flatten(o[k]);
+      if (f) return f;
+    }
+    return Object.values(o).map(flatten).find(Boolean) ?? "";
+  }
+  return "";
+}
+const str = (v: unknown, max: number) => flatten(v).trim().slice(0, max);
+
+/** Shape of a rejected body for the logs: keys and value types, never the content. */
+const shape = (body: Record<string, unknown>) =>
+  Object.entries(body).map(([k, v]) => `${k}:${Array.isArray(v) ? "array" : typeof v}`).join(" ");
 
 export async function GET() {
   return Response.json({
@@ -65,10 +87,17 @@ export async function GET() {
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
+  const raw = await request.text();
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = JSON.parse(raw) as Record<string, unknown>;
   } catch {
-    return text("invalid_json", 400);
+    // Shortcuts sometimes posts the fields as a form instead of JSON.
+    const form = new URLSearchParams(raw);
+    body = Object.fromEntries(form.entries());
+    if (!Object.keys(body).length || raw.trimStart().startsWith("{")) {
+      console.warn("sms-shortcut: invalid body", request.headers.get("content-type"), raw.length);
+      return text("invalid_json", 400);
+    }
   }
   if (!body || typeof body !== "object") return text("invalid_json", 400);
   if (!authorized(request, body)) return text("unauthorized", 401);
@@ -76,7 +105,10 @@ export async function POST(request: Request) {
   const from = str(body.from, 120);
   const message = str(body.text, 2000);
   const action = str(body.action, 20).toLowerCase();
-  if (!from) return text("missing_from", 400);
+  if (!from) {
+    console.warn("sms-shortcut: missing from", request.headers.get("content-type"), shape(body));
+    return text("missing_from", 400);
+  }
   const id = conversationId(from);
 
   if (action === "pause") {
