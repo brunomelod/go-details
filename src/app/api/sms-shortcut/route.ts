@@ -16,13 +16,24 @@ export const maxDuration = 60;
 const OPT_OUT = /^\s*(stop|stopall|unsubscribe|cancel|end|quit)\s*[.!]*\s*$/i;
 const OPT_IN = /^\s*(start|unstop)\s*[.!]*\s*$/i;
 
+/**
+ * The shortcut texts back whatever body it gets, so errors keep their status
+ * code but always have an EMPTY body: a customer must never receive "unauthorized".
+ */
 const text = (body: string, status = 200) =>
-  new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  new Response(status === 200 ? body : "", {
+    status,
+    headers: { "Content-Type": "text/plain; charset=utf-8", ...(status === 200 ? {} : { "X-Error": body }) },
+  });
+
+/** Tolerates a value pasted with spaces/newlines or with the "NAME=" prefix. */
+const configuredSecret = () =>
+  (process.env.SMS_SHORTCUT_SECRET ?? "").trim().replace(/^SMS_SHORTCUT_SECRET\s*=\s*/, "").trim();
 
 function authorized(request: Request, body: Record<string, unknown>) {
-  const secret = process.env.SMS_SHORTCUT_SECRET;
-  if (!secret || secret.length < 16) return false;
-  const header = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const secret = configuredSecret();
+  if (secret.length < 16) return false;
+  const header = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ?? "";
   const given = header || (typeof body.key === "string" ? body.key : "");
   const a = Buffer.from(given);
   const b = Buffer.from(secret);
@@ -45,7 +56,7 @@ export async function GET() {
   return Response.json({
     ok: true,
     configured: {
-      secret: Boolean(process.env.SMS_SHORTCUT_SECRET),
+      secret: configuredSecret().length >= 16,
       openai: Boolean(process.env.OPENAI_API_KEY),
       memory: smsStoreIsPersistent ? "redis" : "in-memory (not for production)",
     },
