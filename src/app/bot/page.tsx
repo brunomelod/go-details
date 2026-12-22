@@ -132,7 +132,7 @@ async function Switch() {
                   <p className="truncate text-sm font-semibold">{label(c.id)}</p>
                   <p className="truncate text-xs text-muted">
                     {c.last ? `${mountain(new Date(c.last.at))} · ` : ""}
-                    {c.lastCustomer?.text ?? "—"}
+                    {c.lastCustomer?.text.replace(/^\[[^\]]*\]\s*/, "") ?? "—"}
                   </p>
                 </div>
                 <form action={forget}>
